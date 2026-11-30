@@ -373,7 +373,9 @@ table.dt>tbody>tr.ctd-row:hover>td,table.dt>tbody>tr.ctd-row>td{background:var(-
 .aud-fbar{display:flex;flex-direction:column;gap:6px;position:sticky;top:52px;z-index:5}
 .aud-th{cursor:pointer;user-select:none}.aud-th:hover{color:var(--text)}.aud-th.on{color:var(--green-dk)}
 .aud-vg{display:inline-block;font-size:9px;font-weight:600;padding:1px 6px;border-radius:8px;white-space:nowrap}.aud-vg-a{color:#0F6E56;background:#E1F5EE}.aud-vg-c{color:#5F5E5A;background:#F1EFE8}
-.aud-tw{max-height:640px;overflow:auto;border:0.5px solid var(--border);border-radius:var(--r)}
+.aud-tw{max-height:calc(100vh - 220px);min-height:420px;overflow:auto;border:0.5px solid var(--border);border-radius:var(--r)}
+#t-aud{width:100%}#t-aud td,#t-aud th{padding-left:8px;padding-right:8px}
+#t-aud tbody tr:not(.aud-det):hover td{background:rgba(15,110,86,.05)}
 .aud-tw table.dt th{position:sticky;top:0;z-index:1}
 .aud-st{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
 .aud-VERDE{color:#0F6E56;background:#E1F5EE}.aud-VERMELHO{color:#A32D2D;background:#FCEBEB}.aud-AZUL{color:#185FA5;background:#E6F1FB}
@@ -846,7 +848,7 @@ details.met code{font-size:10px;background:var(--bg2);padding:1px 4px;border-rad
             </tr></thead><tbody id="tb-aud-tr"></tbody></table></div>
           </div>
           <div class="card">
-            <div class="slbl"><span class="sn">2</span>CT-es auditados <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">— clique no título de uma coluna para ordenar (de novo inverte)</span></div>
+            <div class="slbl"><span class="sn">2</span>CT-es auditados <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">— resumo: frete peso, TRT e total. Clique no nº do CT-e para ver todos os componentes; passe o mouse em Diferença para ver onde está a diferença; clique no título para ordenar</span></div>
             <div class="tw aud-tw"><table class="dt" id="t-aud"><thead><tr id="aud-head"></tr></thead><tbody id="tb-aud"></tbody></table></div>
             <div class="note" id="aud-note"></div>
           </div>
@@ -1476,6 +1478,8 @@ const AUD_TAB={
   '03523549':v=>({CARRETA:'TRANSBEN CARRETA',TRUCK:'TRANSBEN TRUCK'})[v]};
 const AUD_SH={'01125797':'Ativa','18233211':'FL Brasil','20051163':'Ala Cargo','36321523':'LD Cargo','00850928':'Transcunha','00680933':'Cootravale','05151226':'Expresso Minas','03523549':'Transben'};
 const AUD_K=['FP','ADV','GRIS','PED','TDE','TRT','ADIC','OUT'];
+// v9.6: a lista resumida mostra só estes componentes; o detalhe (clique no CT-e) e o Excel continuam com todos
+const AUD_LIST_K=['FP','TRT'];
 const AUD_KL={FP:'Frete peso',ADV:'Frete valor / Ad valorem',GRIS:'GRIS',PED:'Pedágio',TDE:'TDE',TRT:'TRT',ADIC:'Adicional frete',OUT:'Outras taxas'};
 const AUD_STL={VERDE:'Aprovado',VERMELHO:'Acima da tabela',AZUL:'Abaixo da tabela',AMARELO:'Pendente',CINZA:'Desconsiderado'};
 let TABV=[],TABF_ST='idle',AUD_RES=null,AUD_VEI=null,AUD_VEI_ST='idle',AUD_LAST=[];
@@ -1605,7 +1609,7 @@ function audLimpar(){_audTr='all';_audSt='all';_audVg='all';_audQ='';_audOpen=nu
 function audToggle(k){_audOpen=_audOpen===k?null:k;rAud();}
 // colunas da lista: [chave de ordenação, título, classe, cor, sentido inicial (-1 = maior primeiro)]
 const AUD_COLS=[['d','Data','','',-1],['nct','CT-e','','',-1],['tr','Transportadora','','',1],['cli','Cliente','','',1],['dest','Destino','','',1],
-  ['vm','Mercadoria','r','#185FA5',-1]].concat(AUD_K.map(k=>[k,{FP:'Frete peso',ADV:'Fr. valor / ADV',GRIS:'GRIS',PED:'Pedágio',TDE:'TDE',TRT:'TRT',ADIC:'Adicional',OUT:'Outras'}[k],'r','',-1]),
+  ['vm','Mercadoria','r','#185FA5',-1]].concat(AUD_LIST_K.map(k=>[k,{FP:'Frete peso',TRT:'TRT'}[k],'r','',-1]),
   [['vf','Total cobrado','r','var(--red)',-1],['sim','Valor tabela','r','',-1],['dif','Diferença R$','r','',-1],['pct','Dif. %','r','',-1],['vg','Tabela','','',1],['st','Status','','',1]]);
 const AUD_ST_ORD={VERMELHO:0,AZUL:1,AMARELO:2,VERDE:3,CINZA:4};
 function audValSort(a,k){const r=a.r;switch(k){
@@ -1613,6 +1617,9 @@ function audValSort(a,k){const r=a.r;switch(k){
   case 'dest':return (r.mu||'')+'-'+(r.uf||'');case 'vm':return r.vm||0;case 'vf':return r.vf||0;case 'sim':return a.sim;case 'dif':return a.dif;
   case 'pct':return a.pct;case 'vg':return a.vi;case 'st':return AUD_ST_ORD[a.st];default:return a.cob[k]||0;}}
 function audOrd(k){const c=AUD_COLS.find(x=>x[0]===k);_audSort=_audSort.k===k?{k,dir:-_audSort.dir}:{k,dir:c?c[4]:-1};rAud();}
+function audCompDif(a){if(!a.simC)return '';const l=AUD_K.filter(k=>{const c=a.cob[k]||0,t=a.simC[k]||0;return Math.abs(c-t)>Math.max(1,t*0.005);})
+  .map(k=>AUD_KL[k]+' '+((a.cob[k]||0)-(a.simC[k]||0)>0?'+':'−')+f2(Math.abs((a.cob[k]||0)-(a.simC[k]||0))));
+  return l.length?'Componentes com diferença: '+l.join(' · ')+' — clique no CT-e para o detalhe':'Sem diferença por componente';}
 function audNomeTr(a){return AUD_SH[a.raiz]||nomeTr(a.raiz);}
 function rAud(){
   const load=document.getElementById('aud-load'),body=document.getElementById('aud-body');
@@ -1678,7 +1685,7 @@ function rAud(){
   AUD_LAST=lista;
   const LIM=600;let h='';
   lista.slice(0,LIM).forEach(a=>{const r=a.r;const op=_audOpen===r.k;
-    const cel=AUD_K.map(k=>{const c=a.cob[k]||0,t=a.simC?(a.simC[k]||0):null;
+    const cel=AUD_LIST_K.map(k=>{const c=a.cob[k]||0,t=a.simC?(a.simC[k]||0):null;
       const off=t!=null&&Math.abs(c-t)>Math.max(1,t*0.005);
       return '<td class="r'+(off?(c>t?' aud-up':' aud-dn'):'')+'"'+(t!=null?' title="Tabela: R$ '+f2(t)+'"':'')+'>'+(c?f2(c):'<span class="muted">—</span>')+'</td>';}).join('');
     const red=a.st==='VERMELHO';
@@ -1691,7 +1698,7 @@ function rAud(){
       +'<td class="r" style="color:#185FA5">'+(r.vm>0?f2(r.vm):'—')+'</td>'+cel
       +'<td class="r" style="font-weight:600">'+f2(r.vf)+'</td>'
       +'<td class="r">'+(a.sim==null?'—':f2(a.sim))+'</td>'
-      +'<td class="r" style="'+(red?'color:var(--red);font-weight:700':a.st==='AZUL'?'color:#185FA5;font-weight:600':'color:var(--text2)')+'">'+(a.dif==null?'—':(a.dif>0?'+':a.dif<0?'−':'')+f2(Math.abs(a.dif)))+'</td>'
+      +'<td class="r" title="'+esc(audCompDif(a))+'" style="'+(red?'color:var(--red);font-weight:700':a.st==='AZUL'?'color:#185FA5;font-weight:600':'color:var(--text2)')+'">'+(a.dif==null?'—':(a.dif>0?'+':a.dif<0?'−':'')+f2(Math.abs(a.dif)))+'</td>'
       +'<td class="r" style="'+(red?'color:var(--red);font-weight:600':'color:var(--text2)')+'">'+(a.pct==null?'—':(a.pct>0?'+':a.pct<0?'−':'')+Math.abs(a.pct).toFixed(1).replace('.',',')+'%')+'</td>'
       +'<td><span class="aud-vg '+(AUD_VIG[a.vi].ate?'aud-vg-c':'aud-vg-a')+'" title="'+esc(AUD_VIG[a.vi].nome)+'">'+esc(AUD_VIG[a.vi].curto)+'</span></td>'
       +'<td><span class="aud-st aud-'+a.st+'" title="'+esc(a.tipo)+'">'+AUD_STL[a.st]+'</span></td></tr>';
