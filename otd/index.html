@@ -10,7 +10,7 @@
 <title>Torre de Controle — Logística</title>
 <script>
 // ===== VERSÃO DO BUILD (substituída pelo script publicar.ps1) =====
-window.__BUILD__ = { version: 'v10.18-tv-executivo', date: '03/11/2026' };
+window.__BUILD__ = { version: 'v10.20-clientes-situacao', date: '02/12/2026' };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -1088,16 +1088,19 @@ table.dt th{color:#33536F}
           <button class="fbtn" id="clientes-v-cli" onclick="clientesVisao('cli')">Por Cliente</button>
           <span id="clientes-grp-btns"></span>
           <div class="fdiv"></div>
-          <span class="fl">NFs</span>
-          <button class="fbtn on" id="clientes-f-todas" onclick="clientesFilter('todas',this)">Todas</button>
-          <button class="fbtn" id="clientes-f-aberto" onclick="clientesFilter('aberto',this)">Somente em aberto</button>
-          <div class="fdiv"></div>
           <span class="fl">Região</span>
           <button class="fbtn on" id="clientes-r-todas" onclick="clientesFilterReg('todas',this)">Todas</button>
           <span id="clientes-reg-btns"></span>
           <div class="fdiv"></div>
           <input id="clientes-search" type="text" placeholder="Buscar matriz, cliente, razão social, CNPJ, cidade, UF, NF ou pedido..."
             class="form-input" style="max-width:340px;padding:5px 12px;font-size:12px" oninput="clientesSearch()">
+        </div>
+        <!-- v10.20: Situação — mesma régua e pills da Notas em Aberto -->
+        <div class="fbar" id="clientes-fbar-sit">
+          <span class="fl">Situação</span>
+          <button class="fbtn on" id="clientes-s-todas" data-k="todas" onclick="clientesFilterSit('todas')" title="Todas as NFs do cliente (entregues + em aberto)">Todas</button>
+          <button class="fbtn" id="clientes-s-aberto" data-k="aberto" onclick="clientesFilterSit('aberto')" title="Toda a carteira em aberto (ainda não entregue)">Em aberto <span style="opacity:.6" id="clientes-s-aberto-q"></span></button>
+          <span id="clientes-sit-btns"></span>
         </div>
 
         <!-- Quadro 1: performance por cliente -->
@@ -1787,7 +1790,8 @@ function filtrosSalvar(){
       offtime:  offTimeFilter_state,
       leadtime: leadTime_state,
       infull:   inFullFilter_state,
-      abertas:  abertasFilter_state
+      abertas:  abertasFilter_state,
+      clientes: {sit: clientesFilter_state.sit}   // v10.20
     }));
   }catch(e){ /* storage indisponível — segue sem persistir */ }
 }
@@ -3410,7 +3414,9 @@ function transpToggleNF(ti, rowEl){
 // Drill-down leva TODAS as NFs (entregues + em aberto) — por isso tem
 // Data de Entrega e o filtro "Somente em aberto".
 // ============================================================
-let clientesFilter_state = {nfs:'todas', reg:'todas', vis:'mat'};   // v10.11: abre agrupado por Matriz
+// v10.20: "nfs" (Todas/Somente em aberto) virou "sit" — pills de Situação iguais às da Notas em Aberto.
+// sit: 'todas' | 'aberto' | chave de ABERTAS_SIT | '_atraso'
+let clientesFilter_state = {sit:'todas', reg:'todas', vis:'mat'};   // v10.11: abre agrupado por Matriz
 let clientesPage = 1;
 const CLIENTES_PER_PAGE = 50;
 const CLIENTES_COLS = 9 + SIT_N_COLS + 1;   // v10.16: colunas da régua única
@@ -3454,6 +3460,76 @@ function renderClientes(){
   document.getElementById('clientes-v-cli').classList.toggle('on', clientesFilter_state.vis==='cli');
   document.getElementById('clientes-v-mat').classList.toggle('on', clientesFilter_state.vis==='mat');
 
+  clientesMontarSit(lista);
+
+  clientesPage = 1;
+  renderClientesTabela();
+}
+
+// v10.20 — pills de Situação da aba Clientes. Mesma régua (ABERTAS_SIT) e
+// mesma ordem da Notas em Aberto; só aparecem as situações presentes na
+// carteira dos clientes do recorte Matriz → Cliente. Contagem = NFs em aberto.
+function clientesMontarSit(lista){
+  const grupos = clientesAbertasPorCliente();
+  const tot = sitResumo([]);
+  let acc = null;
+  (lista||[]).forEach(c => { if(passaCli(c.mat, c.n)) acc = sitSoma(acc, sitResumo(grupos[c.n]||[])); });
+  const r = acc || tot;
+  const presentes = ABERTAS_SIT.filter(s => (r[s.k]||0) > 0);
+  if(r.atraso > 0) presentes.push(SIT_ATRASO);
+  const box = document.getElementById('clientes-sit-btns');
+  if(box){
+    box.innerHTML = '';
+    presentes.forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'fbtn'; b.dataset.k = s.k;
+      const qt = s.k==='_atraso' ? r.atraso : r[s.k];
+      b.innerHTML = esc(s.lbl)+' <span style="opacity:.6">'+(qt||0).toLocaleString('pt-BR')+'</span>';
+      if(s.k==='_atraso') b.style.color = '#A32D2D';
+      b.onclick = function(){ clientesFilterSit(s.k); };
+      box.appendChild(b);
+    });
+  }
+  const qAb = document.getElementById('clientes-s-aberto-q');
+  if(qAb) qAb.textContent = (r.total||0).toLocaleString('pt-BR');
+  // Restaura o último filtro usado, validando contra os dados atuais
+  const salvo = (filtrosLer().clientes||{}).sit;
+  if(salvo) clientesFilter_state.sit = salvo;
+  const validos = ['todas','aberto'].concat(presentes.map(s=>s.k));
+  if(!validos.includes(clientesFilter_state.sit)) clientesFilter_state.sit = 'todas';
+  clientesSyncSit();
+}
+
+function clientesSyncSit(){
+  const k = clientesFilter_state.sit;
+  document.querySelectorAll('#clientes-fbar-sit .fbtn').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+
+// A NF (já traduzida por sitDaNF/sitAberta) passa no filtro de situação?
+function clientesSitBate(s){
+  const k = clientesFilter_state.sit;
+  if(k === 'todas') return true;
+  if(!s || !s.aberta) return false;            // situação só existe para a carteira em aberto
+  if(k === 'aberto') return true;
+  if(k === '_atraso') return !!s.atraso;
+  return s.k === k;
+}
+
+// Carteira em aberto (otdData.notasAbertas) agrupada por cliente — cache por base
+let _cliAbBase = null, _cliAbGrp = {};
+function clientesAbertasPorCliente(){
+  const base = notasAbertasBase();
+  if(_cliAbBase !== base){
+    _cliAbBase = base; _cliAbGrp = {};
+    base.forEach(n => { const k = n.cliente||''; (_cliAbGrp[k] = _cliAbGrp[k] || []).push(n); });
+  }
+  return _cliAbGrp;
+}
+
+function clientesFilterSit(val){
+  clientesFilter_state.sit = val || 'todas';
+  clientesSyncSit();
+  filtrosSalvar();
   clientesPage = 1;
   renderClientesTabela();
 }
@@ -3466,13 +3542,17 @@ function clientesVisao(v){
   renderClientesTabela();
 }
 
-function clientesFilter(val, btn){
-  clientesFilter_state.nfs = val;
-  document.getElementById('clientes-f-todas').classList.toggle('on', val==='todas');
-  document.getElementById('clientes-f-aberto').classList.toggle('on', val==='aberto');
-  clientesPage = 1;
-  renderClientesTabela();
+// Rótulo do filtro de situação ativo ('' quando Todas)
+function clientesSitTexto(){
+  const k = clientesFilter_state.sit;
+  if(k === 'todas') return '';
+  if(k === 'aberto') return 'Em aberto';
+  if(k === '_atraso') return SIT_ATRASO.lbl;
+  return (ABERTAS_SIT_MAP[k]||{}).lbl || k;
 }
+
+// Compatibilidade (v10.20): chamada antiga Todas/Somente em aberto
+function clientesFilter(val){ clientesFilterSit(val==='aberto' ? 'aberto' : 'todas'); }
 
 function clientesFilterReg(val, btn){
   clientesFilter_state.reg = val;
@@ -3490,19 +3570,25 @@ function clientesSearch(){
 }
 
 // Aplica os filtros e devolve os clientes já com as NFs filtradas.
-// Com "Somente em aberto", as métricas de finalizadas continuam visíveis
-// (são o histórico do cliente) — o filtro age sobre a lista de NFs e
-// esconde quem não tem nada em aberto.
+// v10.20: com uma Situação escolhida, as métricas de finalizadas continuam
+// visíveis (são o histórico do cliente); a lista de NFs, as colunas da
+// carteira e os KPIs passam a contar só a situação escolhida, e some quem
+// não tem nenhuma NF nela.
 function getClientesFiltrados(){
   const busca = normTxt(document.getElementById('clientes-search')?.value || '');
-  const soAberto = clientesFilter_state.nfs === 'aberto';
+  const sitSel = clientesFilter_state.sit;
+  const filtraSit = sitSel !== 'todas';
   const out = [];
-  const sitCli = sitPor('cliente');   // v10.16: carteira por cliente pela régua única
+  const grupos = clientesAbertasPorCliente();   // v10.16: carteira por cliente pela régua única
   ((otdData && otdData.clientes) || []).forEach(c => {
     if(!passaCli(c.mat, c.n)) return;
     if(clientesFilter_state.reg !== 'todas' && c.regiao !== clientesFilter_state.reg) return;
     let nfs = Array.isArray(c.nfs) ? c.nfs : [];
-    if(soAberto) nfs = nfs.filter(n => sitDaNF(n).aberta);
+    let cart = grupos[c.n] || [];
+    if(filtraSit){
+      nfs  = nfs.filter(n => clientesSitBate(sitDaNF(n)));
+      cart = cart.filter(n => clientesSitBate(Object.assign({aberta:true}, sitAberta(n))));
+    }
     if(busca){
       const achouCli = [c.n, c.mat, c.razao, c.cnpj, c.uf, c.cidade].some(v => normTxt(v).includes(busca));
       if(!achouCli){
@@ -3512,8 +3598,9 @@ function getClientesFiltrados(){
         nfs = nfsBusca;
       }
     }
-    if(soAberto && !nfs.length) return;   // sem nada em aberto → some da lista
-    out.push({...c, _nfs: nfs, _sit: sitCli[c.n] || sitResumo([])});
+    const sitC = sitResumo(cart);
+    if(filtraSit && !nfs.length && !sitC.total) return;   // nada na situação escolhida → some da lista
+    out.push({...c, _nfs: nfs, _sit: sitC});
   });
   return out;
 }
@@ -3572,7 +3659,7 @@ function renderClientesTabela(){
   document.getElementById('clientes-kpis').innerHTML =
      kpiBox('Clientes', clientes.length.toLocaleString('pt-BR'), nMat.toLocaleString('pt-BR')+' matriz(es) na seleção', 'var(--text)')
     +kpiBox('OTD Geral', otdGeral!=null?otdGeral.toFixed(1)+'%':'—', tOn.toLocaleString('pt-BR')+' de '+tFin.toLocaleString('pt-BR')+' finalizadas', corOTD(otdGeral))
-    +kpiBox('NFs em Aberto', tPend.toLocaleString('pt-BR'), 'ainda não entregues', '#854F0B')
+    +kpiBox('NFs em Aberto', tPend.toLocaleString('pt-BR'), clientesSitTexto() || 'ainda não entregues', '#854F0B')
     +kpiBox('Em atraso', tAtr.toLocaleString('pt-BR'), 'NFs em aberto com previsão vencida', '#A32D2D')
     +kpiBox('Valor em aberto', fmtM(tPendVal), 'carteira a entregar', '#A32D2D');
 
@@ -3651,7 +3738,7 @@ function renderClientesTabela(){
       + (porMatriz
           ? ' <span style="color:#0072BC;font-weight:600">Clique na matriz para abrir todos os clientes dela (todas as UFs) · clique no cliente para abrir as NFs.</span>'
           : ' <span style="color:#0072BC;font-weight:600">Clique no cliente para abrir as NFs · clique na matriz para filtrar por ela.</span>')
-      + (clientesFilter_state.nfs==='aberto' ? ' <span style="color:#854F0B;font-weight:600">Filtro ativo: só NFs em aberto.</span>' : '');
+      + (clientesFilter_state.sit!=='todas' ? ' <span style="color:#854F0B;font-weight:600">Filtro de situação: '+esc(clientesSitTexto())+' — NFs e carteira só desta situação.</span>' : '');
   }
 
   // Paginação
@@ -3784,7 +3871,8 @@ function exportarClientesExcel(ev){
     let nome = 'clientes_nfs';
     if(cliFiltro.mat!=='todas') nome += '_' + cliFiltro.mat.replace(/[^A-Za-z0-9]+/g,'-').substring(0,20);
     if(cliFiltro.cli!=='todos') nome += '_' + cliFiltro.cli.replace(/[^A-Za-z0-9]+/g,'-').substring(0,20);
-    if(clientesFilter_state.nfs==='aberto') nome += '_em-aberto';
+    if(clientesFilter_state.sit==='aberto') nome += '_em-aberto';
+    else if(clientesFilter_state.sit!=='todas') nome += '_' + clientesFilter_state.sit.replace(/^_/,'');
     if(clientesFilter_state.reg!=='todas')  nome += '_' + clientesFilter_state.reg;
     XLSX.writeFile(wb, nome + '_' + stampHoje() + '.xlsx');
   } catch(e){
