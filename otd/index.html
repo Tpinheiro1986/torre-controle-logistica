@@ -10,7 +10,7 @@
 <title>Torre de Controle — Logística</title>
 <script>
 // ===== VERSÃO DO BUILD (substituída pelo script publicar.ps1) =====
-window.__BUILD__ = { version: 'v10.20-clientes-situacao', date: '02/12/2026' };
+window.__BUILD__ = { version: 'v10.21-abertas-romaneio', date: '17/12/2026' };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -103,6 +103,25 @@ body.abertas-on .container{max-width:1860px}
 #abertas-table th{white-space:nowrap}
 #abertas-table{table-layout:auto}
 @media(max-width:1919px){ body.abertas-on .container{max-width:96vw} }
+/* v10.21: extrato da Notas em Aberto agrupado por romaneio (viagem) */
+.rom-ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.rom-ctrl .fl{font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em}
+.rom-ctrl select{padding:5px 10px;font-size:11px;border:0.5px solid var(--border2);border-radius:14px;background:var(--bg);color:var(--text)}
+.rom-dir{font-size:11px;padding:4px 10px;border-radius:14px;border:0.5px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;min-width:34px}
+.rom-dir:hover{color:#0072BC;border-color:#0072BC66}
+tr.rom-ini td{border-top:1.5px solid #0072BC40}
+tr.transp-ini td{border-top:2px solid #004A8766}
+.rom-tr{font-size:11px;font-weight:700;color:#004A87;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rom-tr.rep{font-weight:500;color:var(--text3)}
+.rom-num{font-family:monospace;font-weight:700;color:#004A87;font-size:12px;white-space:nowrap}
+.rom-num.cd{color:#854F0B;font-family:inherit;font-size:11px}
+.rom-sub{display:block;font-size:9.5px;color:var(--text3);font-weight:400;font-family:Inter,sans-serif;margin-top:1px;white-space:nowrap}
+.rom-sub b{color:#A32D2D;font-weight:700}
+.rom-cel{font-family:monospace;color:var(--text3);font-size:11px}
+.rom-aviso{font-size:11px;color:#854F0B;background:#FAEEDA;border-radius:6px;padding:5px 10px;margin-bottom:10px;display:none}
+@media(prefers-color-scheme:dark){
+  .rom-tr,.rom-num{color:#8FB3D4}
+}
 
 /* UPLOAD SECTION */
 .upload-section{display:none}
@@ -1482,7 +1501,7 @@ table.dt th{color:#33536F}
         <div class="update-bar"><span class="update-dot" style="background:#0072BC"></span><span id="abertas-update-text">Extrato da carteira pendente — todas as NFs ainda não entregues, da emissão mais antiga para a mais nova</span></div>
 
         <!-- KPIs (somatória — acompanham os filtros) -->
-        <div class="krow" id="abertas-kpis" style="margin-bottom:12px"></div>
+        <div class="krow" id="abertas-kpis" style="margin-bottom:12px;grid-template-columns:repeat(6,minmax(0,1fr))"></div>
 
         <!-- Filtros -->
         <div class="fbar" id="abertas-fbar">
@@ -1510,17 +1529,22 @@ table.dt th{color:#33536F}
             </button>
           </div>
           <p style="font-size:11px;color:var(--text2);margin-bottom:10px">
-            Ordenado por dias em aberto (mais antiga primeiro) e, no empate, por dias de atraso (maior primeiro). Devoluções em andamento aparecem até a ocorrência finalizadora; NFs entregues, devoluções concluídas e desconsideradas não aparecem aqui.
+            Organizado por <b>transportadora → romaneio</b> (nº da viagem) <b>→ nota</b>; as notas do mesmo romaneio ficam sempre juntas. NFs ainda no CD não têm romaneio e ficam num bloco próprio no fim. Devoluções em andamento aparecem até a ocorrência finalizadora; NFs entregues, devoluções concluídas e desconsideradas não aparecem aqui.
             <span id="abertas-count" style="font-weight:600;color:#0072BC;margin-left:6px"></span>
           </p>
-          <div style="margin-bottom:10px">
-            <input id="abertas-search" type="text" placeholder="Buscar NF, pedido, cliente, cidade, UF ou transportadora..."
-              class="form-input" style="max-width:340px;padding:6px 12px;font-size:12px"
+          <div class="rom-ctrl">
+            <input id="abertas-search" type="text" placeholder="Buscar romaneio, NF, pedido, cliente, cidade, UF ou transportadora..."
+              class="form-input" style="max-width:360px;padding:6px 12px;font-size:12px"
               oninput="abertasSearch()">
+            <span class="fl" style="margin-left:8px">Ordenar romaneios por</span>
+            <select id="abertas-ord-sel" onchange="abertasOrdenar(this.value)"></select>
+            <button type="button" class="rom-dir" id="abertas-ord-dir" onclick="abertasOrdenar(null,true)" title="Inverter a ordem">↓</button>
           </div>
+          <div class="rom-aviso" id="abertas-rom-aviso"></div>
           <div class="tw"><table class="dt" id="abertas-table">
             <thead><tr>
-              <th>#</th>
+              <th>Transportadora</th>
+              <th>Romaneio</th>
               <th>Nº NF</th>
               <th>Pedido</th>
               <th>Matriz</th>
@@ -1528,7 +1552,6 @@ table.dt th{color:#33536F}
               <th>Cidade</th>
               <th>UF</th>
               <th>Região</th>
-              <th>Transportadora</th>
               <th>Situação</th>
               <th>Faturamento</th>
               <th>Prev. Entrega</th>
@@ -4876,9 +4899,162 @@ function atrasosToggleNF(rid, rowEl){
 // gerado pelo processar_otd.py v9.23+). Somatórias no cabeçalho
 // acompanham os filtros ativos.
 // ============================================================
-let abertasFilter_state = {sit:'todas', reg:'todas', transp:'todas'};
+let abertasFilter_state = {sit:'todas', reg:'todas', transp:'todas', ord:'transp', dir:'asc'};
 let abertasPage = 1;
-const ABERTAS_PER_PAGE = 50;
+const ABERTAS_PER_PAGE = 50;   // v10.21: linhas de NF por página (um romaneio nunca é partido, exceto o bloco do CD)
+
+// ============================================================
+// v10.21 — ROMANEIO (nº da viagem) na Notas em Aberto
+// Regra: toda NF que saiu do CD tem romaneio; só a situação CD não tem.
+// Fonte: campo do payload (n.romaneio / n.rom) quando o pipeline publicar;
+// enquanto não publica, o painel lê a coluna Romaneio do historico_mestre.csv
+// uma vez por sessão (mesmo padrão do mês de entrega — v10.8).
+// ============================================================
+const ABERTAS_ORD = [
+  {k:'transp',      lbl:'Transportadora → romaneio',       dir:'asc'},
+  {k:'dias_aberto', lbl:'Dias em aberto (NF mais antiga)', dir:'desc'},
+  {k:'dias_atraso', lbl:'Maior atraso',                    dir:'desc'},
+  {k:'prev',        lbl:'Previsão de entrega',             dir:'asc'},
+  {k:'valor',       lbl:'Valor do romaneio',               dir:'desc'},
+  {k:'peso',        lbl:'Peso do romaneio',                dir:'desc'},
+  {k:'qtd',         lbl:'Quantidade de NFs',               dir:'desc'},
+  {k:'romaneio',    lbl:'Nº do romaneio',                  dir:'asc'}
+];
+let romMapa = null, romStatus = 'idle', romBase = null;  // status: idle | carregando | pronto | payload | erro
+
+function romLimpo(v){
+  const s = String(v==null?'':v).trim().replace(/\.0+$/,'');
+  return (s===''||s==='0'||/^(null|nan|none|-)$/i.test(s)) ? '' : s;
+}
+function romDaNF(n){
+  if(!n || sitAberta(n).k==='cd') return '';              // CD: ainda não tem viagem
+  const v = romLimpo(n.romaneio!=null ? n.romaneio : n.rom);
+  if(v) return v;
+  if(romMapa) return romMapa.get(nfChave(n.nf)) || '';
+  return '';
+}
+async function garantirRomaneios(){
+  if(romBase!==otdData){ romBase=otdData; romStatus='idle'; romMapa=null; }   // base nova (auto-refresh): relê
+  if(romStatus!=='idle') return;
+  const lista = (otdData && otdData.notasAbertas) || [];
+  if(lista.some(n => romLimpo(n.romaneio!=null ? n.romaneio : n.rom))){ romStatus='payload'; return; }
+  romStatus='carregando';
+  try{
+    const resp = await fetch(MESENT_CSV_URL+'?_='+Date.now(), {cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    const linhas = csvParseRobusto(await resp.text());
+    const head = (linhas[0]||[]).map(h=>String(h).replace(/<[^>]*>/g,'').trim());
+    const iNF = head.indexOf('Nro NF');
+    let iRom = head.indexOf('Romaneio'); if(iRom<0) iRom = head.indexOf('Romaneio NF');
+    const iCli = head.indexOf('Cliente');
+    const m = new Map();
+    if(iNF>=0 && iRom>=0){
+      for(let i=1;i<linhas.length;i++){
+        const f = linhas[i]; if(!f || f.length<2) continue;
+        if(iCli>=0 && ehNfHomologacao(f[iCli])) continue;
+        const k = nfChave(f[iNF]); const r = romLimpo(f[iRom]);
+        if(k && r) m.set(k, r);                             // última ocorrência prevalece
+      }
+    }
+    romMapa = m; romStatus = 'pronto';
+  }catch(e){
+    romStatus = 'erro';
+    console.warn('[Notas em Aberto] falha ao ler romaneios do histórico mestre:', e.message);
+  }
+  if(abaAtual==='abertas') renderAbertasTabela();
+}
+
+// Monta os blocos: um por romaneio + um bloco "CD" (sem romaneio) no fim
+function abertasMontarGrupos(lista){
+  const map = new Map();
+  lista.forEach(n => {
+    const cd = sitAberta(n).k==='cd';
+    const r = romDaNF(n);
+    const k = cd ? '__cd' : (r || '__semrom');
+    if(!map.has(k)) map.set(k, {k, rom:r, cd, semRom:!cd && !r, nfs:[]});
+    map.get(k).nfs.push(n);
+  });
+  const grupos = [...map.values()];
+  grupos.forEach(g => {
+    // dentro do romaneio: por nota
+    g.nfs.sort((a,b)=> String(a.nf||'').localeCompare(String(b.nf||''),'pt-BR',{numeric:true}));
+    if(g.cd) g.nfs.sort(ordemAbertas);                   // CD: mais antiga primeiro
+    g.valor = g.nfs.reduce((a,n)=>a+(Number(n.valor)||0),0);
+    g.peso  = g.nfs.reduce((a,n)=>a+(Number(n.peso)||0),0);
+    g.dias_aberto = g.nfs.reduce((a,n)=>Math.max(a, n.dias_aberto||0),0);
+    g.dias_atraso = g.nfs.reduce((a,n)=>Math.max(a, n.dias_atraso||0),0);
+    g.atrasadas = g.nfs.filter(n=>sitAberta(n).atraso).length;
+    const ts = g.nfs.map(n=>dataBR(n.dt_prev)).filter(v=>v!=null);
+    g.prev = ts.length ? Math.min(...ts) : null;
+    g.transps = [...new Set(g.nfs.map(n=>n.transp).filter(Boolean))];
+    g.clientes = [...new Set(g.nfs.map(n=>n.cliente).filter(Boolean))];
+    g.ufs = [...new Set(g.nfs.map(n=>n.uf).filter(Boolean))].sort();
+    const sits = {}; g.nfs.forEach(n=>{ const k=sitAberta(n).k; sits[k]=(sits[k]||0)+1; });
+    g.sits = ABERTAS_SIT.filter(s=>sits[s.k]).map(s=>Object.assign({q:sits[s.k]}, s));
+  });
+  const ord = abertasFilter_state.ord, mult = abertasFilter_state.dir==='asc' ? 1 : -1;
+  const val = g => {
+    switch(ord){
+      case 'dias_atraso': return g.dias_atraso;
+      case 'prev':        return g.prev==null ? Infinity*mult : g.prev;   // sem previsão sempre no fim
+      case 'valor':       return g.valor;
+      case 'peso':        return g.peso;
+      case 'qtd':         return g.nfs.length;
+      case 'romaneio':    return Number(String(g.rom).replace(/\D/g,''))||0;
+      case 'transp':      return (g.transps[0]||'').toUpperCase();
+      default:            return g.dias_aberto;
+    }
+  };
+  const fixo = g => g.cd ? 2 : (g.semRom ? 1 : 0);      // romaneios → sem romaneio informado → CD
+  grupos.sort((a,b)=>{
+    if(fixo(a)!==fixo(b)) return fixo(a)-fixo(b);
+    const va=val(a), vb=val(b);
+    if(va<vb) return -1*mult; if(va>vb) return 1*mult;
+    if(ord==='transp') return String(a.rom).localeCompare(String(b.rom),'pt-BR',{numeric:true});
+    if(b.dias_aberto!==a.dias_aberto) return b.dias_aberto-a.dias_aberto;
+    return String(a.rom).localeCompare(String(b.rom),'pt-BR',{numeric:true});
+  });
+  return grupos;
+}
+
+// Paginação por romaneio: um romaneio inteiro fica na mesma página.
+// O bloco do CD (pode ter centenas de NFs) é fatiado em páginas próprias.
+function abertasPaginas(grupos){
+  const pags=[]; let atual=[], linhas=0;
+  const fecha=()=>{ if(atual.length){ pags.push(atual); atual=[]; linhas=0; } };
+  grupos.forEach(g=>{
+    if(g.cd || g.semRom){
+      for(let i=0;i<g.nfs.length;i+=ABERTAS_PER_PAGE){
+        const parte = g.nfs.slice(i, i+ABERTAS_PER_PAGE);
+        if(linhas + parte.length > ABERTAS_PER_PAGE) fecha();
+        atual.push({g, nfs:parte, cont:i>0}); linhas += parte.length;
+      }
+      return;
+    }
+    if(linhas>0 && linhas + g.nfs.length > ABERTAS_PER_PAGE) fecha();
+    atual.push({g, nfs:g.nfs, cont:false}); linhas += g.nfs.length;
+  });
+  fecha();
+  return pags;
+}
+
+function abertasOrdenar(k, inverter){
+  if(inverter){ abertasFilter_state.dir = abertasFilter_state.dir==='asc' ? 'desc' : 'asc'; }
+  else if(k){ abertasFilter_state.ord = k; abertasFilter_state.dir = (ABERTAS_ORD.find(o=>o.k===k)||{}).dir || 'desc'; }
+  abertasSyncOrd();
+  filtrosSalvar();
+  abertasPage=1;
+  renderAbertasTabela();
+}
+function abertasSyncOrd(){
+  const sel=document.getElementById('abertas-ord-sel');
+  if(sel){
+    if(!sel.options.length) sel.innerHTML = ABERTAS_ORD.map(o=>'<option value="'+o.k+'">'+esc(o.lbl)+'</option>').join('');
+    sel.value = abertasFilter_state.ord;
+  }
+  const b=document.getElementById('abertas-ord-dir');
+  if(b){ const asc=abertasFilter_state.dir==='asc'; b.textContent = asc ? '↑' : '↓'; b.title = asc ? 'Crescente — clique para inverter' : 'Decrescente — clique para inverter'; }
+}
 
 // Peso em kg. Nas células mostra kg; a somatória do KPI vira tonelada
 // quando passa de 1.000 kg para não virar um número ilegível.
@@ -4967,9 +5143,13 @@ function renderAbertas(){
     abertasFilter_state.sit    = sitsPresentes.some(s=>s.k===sAb.sit) ? sAb.sit : 'todas';
     abertasFilter_state.reg    = regs.includes(sAb.reg) ? sAb.reg : 'todas';
     abertasFilter_state.transp = transps.includes(sAb.transp) ? sAb.transp : 'todas';
+    abertasFilter_state.ord    = ABERTAS_ORD.some(o=>o.k===sAb.ord) ? sAb.ord : 'transp';
+    abertasFilter_state.dir    = sAb.dir==='desc' ? 'desc' : 'asc';
   }
   sel.value = abertasFilter_state.transp;
   abertasSyncBotoes();
+  abertasSyncOrd();
+  garantirRomaneios();
 
   abertasPage=1;
   renderAbertasTabela();
@@ -5013,7 +5193,7 @@ function getAbertasFiltrado(){
     else if(abertasFilter_state.sit!=='todas' && sitAberta(n).k!==abertasFilter_state.sit) return false;
     if(abertasFilter_state.reg!=='todas' && n.regiao!==abertasFilter_state.reg) return false;
     if(abertasFilter_state.transp!=='todas' && n.transp!==abertasFilter_state.transp) return false;
-    if(search && ![n.nf, n.pedido, n.cliente, matDe(n.matriz,n.cliente), n.cidade, n.uf, n.transp]
+    if(search && ![romDaNF(n), n.nf, n.pedido, n.cliente, matDe(n.matriz,n.cliente), n.cidade, n.uf, n.transp]
                    .some(v=>normTxt(v).includes(search))) return false;
     return true;
   });
@@ -5029,6 +5209,9 @@ function ordemAbertas(a,b){
 }
 function renderAbertasTabela(){
   const filt = getAbertasFiltrado();
+  const grupos = abertasMontarGrupos(filt);
+  const romGrupos = grupos.filter(g=>!g.cd && !g.semRom);
+  const gCD = grupos.find(g=>g.cd);
 
   // ---- KPIs: somatória do que está filtrado ----
   const totalVal  = filt.reduce((a,n)=>a+(n.valor||0),0);
@@ -5039,62 +5222,91 @@ function renderAbertasTabela(){
   const maisAntiga = filt.reduce((mx,n)=>Math.max(mx, n.dias_aberto||0), 0);
   const nfAntiga   = filt.find(n=>(n.dias_aberto||0)===maisAntiga);
   const pctAtraso  = filt.length ? Math.round(emAtraso.length/filt.length*100) : 0;
+  const romAtraso  = romGrupos.filter(g=>g.atrasadas>0).length;
+  const romKpi = romStatus==='carregando' ? '…' : romGrupos.length.toLocaleString('pt-BR');
 
   document.getElementById('abertas-kpis').innerHTML=
     '<div class="kpi kpi-blu"><div class="kpi-lbl">NFs em Aberto</div><div class="kpi-val">'+filt.length.toLocaleString('pt-BR')+'</div><div class="kpi-sub">nos filtros atuais</div></div>'
+   +'<div class="kpi"><div class="kpi-lbl">Romaneios (viagens)</div><div class="kpi-val" style="color:#004A87">'+romKpi+'</div><div class="kpi-sub">'+(romAtraso?romAtraso+' com NF em atraso · ':'')+(gCD?gCD.nfs.length+' NF(s) no CD':'nenhuma NF no CD')+'</div></div>'
    +'<div class="kpi"><div class="kpi-lbl">Valor Total</div><div class="kpi-val" style="color:#0072BC">'+fmtM(totalVal)+'</div><div class="kpi-sub">carteira pendente</div></div>'
    +'<div class="kpi"><div class="kpi-lbl">Peso Total</div><div class="kpi-val" style="color:#004A87">'+fmtKgTotal(totalPeso)+'</div><div class="kpi-sub">soma das NFs</div></div>'
    +'<div class="kpi kpi-red"><div class="kpi-lbl">Em Atraso</div><div class="kpi-val">'+emAtraso.length.toLocaleString('pt-BR')+'</div><div class="kpi-sub">'+pctAtraso+'% da carteira · '+fmtM(valAtraso)+'</div></div>'
    +'<div class="kpi kpi-amb"><div class="kpi-lbl">NF mais antiga</div><div class="kpi-val">'+(maisAntiga>0?maisAntiga+'d':'—')+'</div><div class="kpi-sub">'+(nfAntiga?('NF '+esc(nfAntiga.nf||'—')+' · '+esc(nfAntiga.dt_fat||'—')):'em aberto')+'</div></div>';
 
-  // ---- Tabela (já vem ordenada do pipeline; reforça a ordem aqui) ----
-  // v10.13d: 1º dias em aberto (mais velho primeiro), 2º dias de atraso (maior primeiro)
-  const ordenado=[...filt].sort(ordemAbertas);
-  const total=ordenado.length;
-  const pages=Math.ceil(total/ABERTAS_PER_PAGE)||1;
-  if(abertasPage>pages) abertasPage=pages;
-  const start=(abertasPage-1)*ABERTAS_PER_PAGE;
-  const slice=ordenado.slice(start, start+ABERTAS_PER_PAGE);
-  document.getElementById('abertas-count').textContent=total.toLocaleString('pt-BR')+' NF(s) em aberto';
+  // ---- aviso da fonte do romaneio ----
+  const av=document.getElementById('abertas-rom-aviso');
+  if(av){
+    let t='';
+    if(romStatus==='carregando') t='Buscando os romaneios no arquivo mestre…';
+    else if(romStatus==='erro') t='⚠ Não foi possível ler os romaneios do arquivo mestre — as NFs fora do CD aparecem no bloco “romaneio não informado”.';
+    av.textContent=t; av.style.display=t?'block':'none';
+  }
 
-  const mapS={}; TRANSP_STATUS.forEach(s=>mapS[s.k]=s);
-  let rows='';
-  if(!slice.length){
+  // ---- Páginas por romaneio ----
+  const pags = abertasPaginas(grupos);
+  const pages = pags.length || 1;
+  if(abertasPage>pages) abertasPage=pages;
+  const pagina = pags[abertasPage-1] || [];
+  document.getElementById('abertas-count').textContent = filt.length.toLocaleString('pt-BR')+' NF(s) em aberto · '+romGrupos.length.toLocaleString('pt-BR')+' romaneio(s)';
+
+  let rows='', seq=0;
+  if(!pagina.length){
     rows='<tr><td colspan="16" style="color:var(--text3);text-align:center;padding:20px">Nenhuma NF encontrada para os filtros atuais</td></tr>';
   } else {
-    slice.forEach((n,i)=>{
-      const s=sitAberta(n);
-      const corReg=REG_CORES[n.regiao]||'#888';
-      const abertoC=(n.dias_aberto||0)>30?'#A32D2D':(n.dias_aberto||0)>15?'#854F0B':'var(--text2)';
-      const idA='abertas-det-'+(start+i);
-      rows+='<tr style="cursor:pointer" onclick="abertasDetalhe(\''+idA+'\')" title="Clique para ver a linha do tempo da NF">'
-        +'<td style="color:var(--text3)">'+(start+i+1)+'</td>'
-        +'<td style="font-family:monospace;font-weight:600;color:'+s.cor+'">'+esc(n.nf||'—')+'</td>'
-        +'<td style="font-family:monospace;color:var(--text2)">'+esc(n.pedido||'—')+'</td>'
-        +'<td>'+cliChipMat(matDe(n.matriz,n.cliente))+'</td>'
-        +'<td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(n.cliente||'')+'">'+esc(n.cliente||'—')+'</td>'
-        +'<td style="color:var(--text2);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(n.cidade||'')+'">'+esc(n.cidade||'—')+'</td>'
-        +'<td style="font-weight:600">'+esc(n.uf||'—')+'</td>'
-        +'<td><span style="font-size:10px;padding:2px 7px;border-radius:12px;background:'+corReg+'18;color:'+corReg+';font-weight:500">'+esc(n.regiao||'—')+'</span></td>'
-        +'<td style="font-size:11px;color:var(--text2);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(n.transp||'')+'">'+esc(n.transp||'—')+'</td>'
-        +'<td style="white-space:nowrap"><span title="'+esc(n.ocor!=null?('Ocorrência '+n.ocor+(n.ocor_desc?' · '+n.ocor_desc:'')):'Sem ocorrência')+'" style="font-size:10px;padding:2px 7px;border-radius:12px;background:'+s.cor+'18;color:'+s.cor+';font-weight:500;white-space:nowrap">'+esc(s.lbl)+'</span>'
-          +(s.atraso?' <span style="font-size:9px;font-weight:700;text-transform:uppercase;color:#fff;background:#A32D2D;border-radius:8px;padding:1px 6px">atraso</span>':'')+'</td>'
-        +'<td style="color:var(--text2);white-space:nowrap">'+esc(n.dt_fat||'—')+'</td>'
-        +'<td style="color:'+(n.dias_atraso!=null?'#A32D2D':'var(--text2)')+';white-space:nowrap">'+esc(n.dt_prev||'—')+'</td>'
-        +'<td class="r" style="color:'+abertoC+';font-weight:600">'+(n.dias_aberto!=null?n.dias_aberto+'d':'—')+'</td>'
-        +'<td class="r" style="color:#A32D2D;font-weight:'+(n.dias_atraso!=null?'700':'400')+'">'+(n.dias_atraso!=null?n.dias_atraso+'d':'—')+'</td>'
-        +'<td class="r" style="color:'+s.cor+';font-weight:500">'+fmtM(n.valor)+'</td>'
-        +'<td class="r" style="color:var(--text2)">'+fmtKg(n.peso)+'</td>'
-        +'</tr>'
-        +'<tr id="'+idA+'" style="display:none"><td colspan="16" style="background:var(--bg2);padding:14px 16px">'
-          +'<div class="hnf-box" data-nf="'+esc(n.nf||'')+'" data-emp="'+esc(n.emp||'')+'" data-serie="'+esc(n.serie||'')+'" data-emb="'+esc(n.embarcador||'')+'" data-emi="'+esc(n.dt_fat||'')+'"></div>'
-        +'</td></tr>';
+    let transpAnt = null;
+    pagina.forEach(({g, nfs, cont})=>{
+      // v10.21: Transportadora → Romaneio → Nota. Transportadora e romaneio aparecem
+      // na 1ª linha da viagem; as demais notas do romaneio ficam logo abaixo.
+      const transpG = g.transps.length>1 ? g.transps.length+' transportadoras' : (g.transps[0]||'—');
+      const novaTransp = !g.cd && transpG!==transpAnt;
+      let romTxt;
+      if(g.cd)          romTxt = '<span class="rom-num cd">CD · sem romaneio</span>';
+      else if(g.semRom) romTxt = '<span class="rom-num" style="color:#A32D2D;font-family:inherit;font-size:11px">Não informado</span>';
+      else              romTxt = '<span class="rom-num">'+esc(g.rom)+'</span>';
+      if(!g.cd) romTxt += '<span class="rom-sub">'+g.nfs.length+' NF'+(g.nfs.length>1?'s':'')+(cont?' · cont.':'')+(g.atrasadas?' · <b>'+g.atrasadas+' em atraso</b>':'')+'</span>';
+      nfs.forEach((n,j)=>{
+        const s=sitAberta(n);
+        const corReg=REG_CORES[n.regiao]||'#888';
+        const abertoC=(n.dias_aberto||0)>30?'#A32D2D':(n.dias_aberto||0)>15?'#854F0B':'var(--text2)';
+        const idA='abertas-det-'+(seq++);
+        const ini = j===0;
+        const cls = ini ? (novaTransp ? 'rom-ini transp-ini' : 'rom-ini') : '';
+        // CD: cada NF mostra a transportadora prevista; nos romaneios, só na 1ª linha
+        let tdTransp;
+        if(g.cd)     tdTransp = '<td class="rom-tr rep" title="'+esc(n.transp||'')+'">'+esc(n.transp||'—')+'</td>';
+        else if(ini) tdTransp = '<td class="rom-tr'+(novaTransp?'':' rep')+'" title="'+esc(g.transps.join(' · '))+'">'+esc(transpG)+'</td>';
+        else         tdTransp = '<td></td>';
+        const tdRom = ini ? romTxt : (g.cd ? '<span class="rom-num cd" style="opacity:.55">CD</span>' : '');
+        rows+='<tr'+(cls?' class="'+cls+'"':'')+' style="cursor:pointer" onclick="abertasDetalhe(\''+idA+'\')" title="Clique para ver a linha do tempo da NF">'
+          +tdTransp
+          +'<td>'+tdRom+'</td>'
+          +'<td style="font-family:monospace;font-weight:600;color:'+s.cor+'">'+esc(n.nf||'—')+'</td>'
+          +'<td style="font-family:monospace;color:var(--text2)">'+esc(n.pedido||'—')+'</td>'
+          +'<td>'+cliChipMat(matDe(n.matriz,n.cliente))+'</td>'
+          +'<td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(n.cliente||'')+'">'+esc(n.cliente||'—')+'</td>'
+          +'<td style="color:var(--text2);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(n.cidade||'')+'">'+esc(n.cidade||'—')+'</td>'
+          +'<td style="font-weight:600">'+esc(n.uf||'—')+'</td>'
+          +'<td><span style="font-size:10px;padding:2px 7px;border-radius:12px;background:'+corReg+'18;color:'+corReg+';font-weight:500">'+esc(n.regiao||'—')+'</span></td>'
+          +'<td style="white-space:nowrap"><span title="'+esc(n.ocor!=null?('Ocorrência '+n.ocor+(n.ocor_desc?' · '+n.ocor_desc:'')):'Sem ocorrência')+'" style="font-size:10px;padding:2px 7px;border-radius:12px;background:'+s.cor+'18;color:'+s.cor+';font-weight:500;white-space:nowrap">'+esc(s.lbl)+'</span>'
+            +(s.atraso?' <span style="font-size:9px;font-weight:700;text-transform:uppercase;color:#fff;background:#A32D2D;border-radius:8px;padding:1px 6px">atraso</span>':'')+'</td>'
+          +'<td style="color:var(--text2);white-space:nowrap">'+esc(n.dt_fat||'—')+'</td>'
+          +'<td style="color:'+(n.dias_atraso!=null?'#A32D2D':'var(--text2)')+';white-space:nowrap">'+esc(n.dt_prev||'—')+'</td>'
+          +'<td class="r" style="color:'+abertoC+';font-weight:600">'+(n.dias_aberto!=null?n.dias_aberto+'d':'—')+'</td>'
+          +'<td class="r" style="color:#A32D2D;font-weight:'+(n.dias_atraso!=null?'700':'400')+'">'+(n.dias_atraso!=null?n.dias_atraso+'d':'—')+'</td>'
+          +'<td class="r" style="color:'+s.cor+';font-weight:500">'+fmtM(n.valor)+'</td>'
+          +'<td class="r" style="color:var(--text2)">'+fmtKg(n.peso)+'</td>'
+          +'</tr>'
+          +'<tr id="'+idA+'" style="display:none"><td colspan="16" style="background:var(--bg2);padding:14px 16px">'
+            +'<div class="hnf-box" data-nf="'+esc(n.nf||'')+'" data-emp="'+esc(n.emp||'')+'" data-serie="'+esc(n.serie||'')+'" data-emb="'+esc(n.embarcador||'')+'" data-emi="'+esc(n.dt_fat||'')+'"></div>'
+          +'</td></tr>';
+      });
+      if(!g.cd) transpAnt = transpG;
     });
   }
   document.getElementById('abertas-tbody').innerHTML=rows;
 
-  // Paginação
-  let pag='<span>'+total.toLocaleString('pt-BR')+' registros</span><span style="margin:0 8px">|</span>';
+  // Paginação (por romaneio)
+  let pag='<span>'+filt.length.toLocaleString('pt-BR')+' NFs · '+romGrupos.length.toLocaleString('pt-BR')+' romaneios</span><span style="margin:0 8px">|</span>';
   if(pages>1){
     pag+='<button class="btn-sm" onclick="abertasPaginar(-1)" '+(abertasPage<=1?'disabled':'')+'>← Ant</button>';
     pag+='<span style="margin:0 6px">Pág '+abertasPage+' de '+pages+'</span>';
@@ -5125,11 +5337,15 @@ function exportarAbertasExcel(ev){
   const txt = btn ? btn.innerHTML : '';
   if(btn){ btn.disabled = true; btn.innerHTML = 'Gerando...'; }
   try{
-    const filt=[...getAbertasFiltrado()].sort(ordemAbertas);
+    // v10.21: mesma organização da tela — romaneio, nota e o restante
+    const grupos=abertasMontarGrupos(getAbertasFiltrado());
+    const filt=[]; const qtdRom=new Map();
+    grupos.forEach(g=>{ g.nfs.forEach(n=>{ filt.push(n); qtdRom.set(n, g); }); });
     if(!filt.length){ alert('Nenhuma NF em aberto para exportar nos filtros atuais.'); return; }
-    const mapS={}; TRANSP_STATUS.forEach(s=>mapS[s.k]=s);
     const rows=filt.map((n,i)=>({
       '#': i+1,
+      'Romaneio': qtdRom.get(n).cd ? 'CD - sem romaneio' : (romDaNF(n) || 'Nao informado'),
+      'NFs no Romaneio': qtdRom.get(n).cd ? '' : qtdRom.get(n).nfs.length,
       'Numero NF': n.nf||'',
       'Pedido': n.pedido||'',
       'Matriz': matDe(n.matriz,n.cliente),
@@ -5147,7 +5363,7 @@ function exportarAbertasExcel(ev){
       'Peso (kg)': n.peso||0
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{wch:5},{wch:12},{wch:14},{wch:18},{wch:30},{wch:20},{wch:5},{wch:14},{wch:30},{wch:22},{wch:16},{wch:14},{wch:13},{wch:11},{wch:14},{wch:12}];
+    ws['!cols'] = [{wch:5},{wch:16},{wch:9},{wch:12},{wch:14},{wch:18},{wch:30},{wch:20},{wch:5},{wch:14},{wch:30},{wch:22},{wch:16},{wch:14},{wch:13},{wch:11},{wch:14},{wch:12}];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Notas em Aberto');
     let nome = 'notas_em_aberto';
