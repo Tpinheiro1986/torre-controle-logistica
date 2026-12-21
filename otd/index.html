@@ -10,7 +10,7 @@
 <title>Torre de Controle — Logística</title>
 <script>
 // ===== VERSÃO DO BUILD (substituída pelo script publicar.ps1) =====
-window.__BUILD__ = { version: 'v10.21-abertas-romaneio', date: '17/12/2026' };
+window.__BUILD__ = { version: 'v10.22-quarter-drilldown', date: '21/12/2026' };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -93,6 +93,14 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg3);color:var(--
 .grp-filho td{background:var(--bg)}
 .grp-filho td:first-child{border-left:3px solid #0072BC44}
 .grp-recuo{display:inline-block;width:18px}
+#o3-prev-tbody tr.qd-l0,#o3-prev-tbody tr.qd-l1,#o3-prev-tbody tr.qd-l2{cursor:pointer}
+#o3-prev-tbody tr.qd-l0 td:first-child{font-weight:600}
+#o3-prev-tbody tr.qd-l1 td{background:var(--bg2)}
+#o3-prev-tbody tr.qd-l2 td{background:rgba(31,58,95,.025)}
+#o3-prev-tbody tr.qd-l0:hover td,#o3-prev-tbody tr.qd-l1:hover td,#o3-prev-tbody tr.qd-l2:hover td{background:rgba(31,58,95,.06)}
+#o3-prev-tbody tr.qd-l3 td{font-size:11.5px}
+.qd-chev{display:inline-block;width:12px;color:var(--text3);transition:transform .15s}
+#o3-prev-tbody tr.aberto>td:first-child .qd-chev{transform:rotate(90deg)}
 .cli-aviso{font-size:11px;color:#004A87;background:#E6F1FB;border:0.5px solid #0072BC44;border-radius:6px;padding:6px 10px;margin-bottom:10px}
 
 /* CONTAINER */
@@ -843,7 +851,7 @@ table.dt th{color:#33536F}
           </div>
           <div class="oc-sub">Por mês de emissão <span>a cor mais forte marca a maior concentração da coluna</span></div>
           <div class="tw" style="margin-bottom:16px"><table class="dt"><thead><tr id="o3-thead"><th>Mês</th></tr></thead><tbody id="o3-tbody"></tbody></table></div>
-          <div class="oc-sub">Previsão de entrega por quarter</div>
+          <div class="oc-sub" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">Previsão de entrega por quarter <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="color:#0072BC;text-transform:none;letter-spacing:0;font-weight:400">Clique no quarter → matriz → CD → notas</span><button class="fbtn" onclick="qdTodos(true)">⊞ Abrir tudo</button><button class="fbtn" onclick="qdTodos(false)">⊟ Recolher</button><button class="fbtn" onclick="qdExcel()">⬇ Excel</button></span></div>
           <div class="tw"><table class="dt"><thead><tr id="o3-prev-thead"><th>Quarter previsto</th></tr></thead><tbody id="o3-prev-tbody"></tbody></table></div>
         </div>
         <!-- ============ CANCELADAS (v10.9) ============ -->
@@ -2103,6 +2111,31 @@ const SIT_N_COLS = ABERTAS_SIT.length + 3;
 function sitMax(lista){ const m={}; (lista||[]).forEach(r=>{ if(!r) return; ABERTAS_SIT.map(x=>x.k).concat(['atraso']).forEach(k=>{ m[k]=Math.max(m[k]||0, r[k]||0); }); }); return m; }
 // Cabeçalhos estáticos das tabelas: troca o marcador .sit-slot pelas colunas da régua única
 document.addEventListener('DOMContentLoaded', ()=>{ document.querySelectorAll('th.sit-slot').forEach(th=>{ th.insertAdjacentHTML('afterend', sitTH()); th.remove(); }); });
+
+// v10.22: drill-down da previsão por quarter (quadro 3 da aba OTD)
+function qdFechar(id){ document.querySelectorAll('#o3-prev-tbody tr[data-qp="'+id+'"]').forEach(r=>{ r.style.display='none'; r.classList.remove('aberto'); if(r.dataset.qid) qdFechar(r.dataset.qid); }); }
+function qdToggle(el){
+  const ab = !el.classList.contains('aberto'); el.classList.toggle('aberto', ab);
+  if(ab) document.querySelectorAll('#o3-prev-tbody tr[data-qp="'+el.dataset.qid+'"]').forEach(r=>r.style.display='');
+  else qdFechar(el.dataset.qid);
+}
+function qdTodos(ab){ document.querySelectorAll('#o3-prev-tbody tr').forEach(r=>{ if(r.dataset.qp) r.style.display=ab?'':'none'; if(r.dataset.qid) r.classList.toggle('aberto', ab); }); }
+function qdExcel(){
+  const l = window.__qdExport||[]; if(!l.length){ alert('Nenhuma nota em aberto para exportar.'); return; }
+  const ws = XLSX.utils.json_to_sheet(l), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Previsao por Quarter');
+  XLSX.writeFile(wb, 'previsao_quarter_'+stampHoje()+'.xlsx');
+}
+function qdAbrirNF(nf){
+  const btn = document.querySelector('.tab[onclick*="\'consulta\'"]');
+  if(btn) switchTab('consulta', btn);
+  setTimeout(()=>{ try{
+    if(typeof consultaLimpar==='function') consultaLimpar();
+    const inp=document.getElementById('consulta-input'); if(inp) inp.value=String(nf);
+    if(typeof consultaBuscar==='function') consultaBuscar();
+  }catch(e){ console.error('[v10.22] qdAbrirNF', e); } }, 120);
+  window.scrollTo({top:0, behavior:'smooth'});
+}
 
 // Atalho: abre a aba Notas em Aberto já filtrada na situação clicada
 function otdAbrirSituacao(k){
@@ -6970,16 +7003,41 @@ function renderOTDChart(d){
   const ordQ = k => { if(k==='Sem previsão') return 99999; const mm=k.match(/^Q(\d)(?:\/(\d{2}))?$/); return mm ? ((mm[2]?2000+parseInt(mm[2]):anoRef)*10+parseInt(mm[1])) : 99998; };
   const porQ = {}; cartLista.forEach(n=>{ const k=qDe(n); (porQ[k]=porQ[k]||[]).push(n); });
   const thPrev = document.getElementById('o3-prev-thead');
-  if(thPrev) thPrev.innerHTML = '<th>Quarter previsto</th>' + sitTH();
+  if(thPrev) thPrev.innerHTML = '<th>Quarter previsto / Matriz / CD / Nota</th>' + sitTH();
   const qColors={'Q1':PAL.steel,'Q2':PAL.sage,'Q3':PAL.sand,'Q4':PAL.lav,'Sem previsão':'#9b9b97'};
-  let rPrev='';
+  // v10.22: drill-down Quarter → Matriz → CD (cliente) → Notas, mesmas colunas em todos os níveis
   const mxQ = sitMax(Object.values(porQ).map(sitResumo));
+  const grpQ = (l,f)=>{ const g={}; l.forEach(n=>{ const k=f(n)||'—'; (g[k]=g[k]||[]).push(n); }); return g; };
+  const porValor = g => Object.keys(g).map(k=>[k,g[k],sitResumo(g[k])]).sort((a,b)=>b[2].total_val-a[2].total_val || a[0].localeCompare(b[0]));
+  const tag = t => '<span style="font-size:9px;padding:1px 6px;border-radius:10px;background:var(--bg2);color:var(--text2);margin-left:6px;font-weight:500">'+t+'</span>';
+  const chev = '<span class="qd-chev">▸</span>';
+  let rPrev='', qid=0; const qExp=[];
   Object.keys(porQ).sort((x,y)=>ordQ(x)-ordQ(y)).forEach(k=>{
     const cor=qColors[k]||qColors[String(k).split('/')[0]]||'#888';
-    rPrev+='<tr><td><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:'+cor+';display:inline-block"></span><strong style="color:'+cor+'">'+esc(k)+'</strong></span></td>'
-      +sitTD(sitResumo(porQ[k]),{max:mxQ})+'</tr>';
+    const lq=porQ[k], iq='qd'+(qid++);
+    const gm=porValor(grpQ(lq,n=>matDe(n.matriz,n.cliente)));
+    rPrev+='<tr class="qd-l0" data-qid="'+iq+'" onclick="qdToggle(this)" title="Clique para abrir as matrizes"><td>'+chev+'<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:'+cor+';display:inline-block"></span><strong style="color:'+cor+'">'+esc(k)+'</strong></span>'+tag(gm.length+' matriz(es)')+'</td>'
+      +sitTD(sitResumo(lq),{max:mxQ})+'</tr>';
+    gm.forEach(([m,lm,rm])=>{
+      const im='qd'+(qid++); const gc=porValor(grpQ(lm,n=>n.cliente));
+      rPrev+='<tr class="qd-l1" data-qp="'+iq+'" data-qid="'+im+'" style="display:none" onclick="qdToggle(this)"><td style="padding-left:24px">'+chev+esc(m)+tag(gc.length+' CD(s)')+'</td>'+sitTD(rm)+'</tr>';
+      gc.forEach(([c,lc,rc])=>{
+        const ic='qd'+(qid++);
+        rPrev+='<tr class="qd-l2" data-qp="'+im+'" data-qid="'+ic+'" style="display:none" onclick="qdToggle(this)"><td style="padding-left:44px">'+chev+esc(c)+tag(lc.length+' NF(s)')+'</td>'+sitTD(rc)+'</tr>';
+        lc.slice().sort((a,b)=>String(a.dt_prev_iso||'9').localeCompare(String(b.dt_prev_iso||'9')) || String(a.nf).localeCompare(String(b.nf),undefined,{numeric:true})).forEach(n=>{
+          const s=sitAberta(n), rom=romDaNF(n);
+          qExp.push({'Quarter Previsto':k,'Matriz':m,'CD / Cliente':c,'NF':n.nf,'Emissao':n.dt_fat||'','Prev. Entrega':n.dt_prev||'','Transportadora':n.transp||'','Romaneio':rom||'','Situacao':ABERTAS_SIT_MAP[s.k].lbl,'Em atraso':s.atraso?'Sim':'','Valor':Number(n.valor)||0});
+          rPrev+='<tr class="qd-l3" data-qp="'+ic+'" style="display:none"><td style="padding-left:64px"><a href="#" onclick="event.preventDefault();event.stopPropagation();qdAbrirNF(\''+esc(String(n.nf))+'\')" style="color:#0072BC;font-weight:600" title="Abrir na Consultar NF">NF '+esc(n.nf)+'</a>'
+            +'<span style="color:var(--text3);font-size:10.5px;margin-left:8px">emi '+esc(n.dt_fat||'—')+' · prev '+esc(n.dt_prev||'—')+' · '+esc(n.transp||'—')+(rom?' · '+esc(rom):'')+'</span></td>'
+            +ABERTAS_SIT.map(x=>'<td class="r" style="color:'+x.cor+'">'+(s.k===x.k?'<b>●</b>':'')+'</td>').join('')
+            +'<td class="r">'+(s.atraso?'<span style="font-size:9px;padding:1px 6px;border-radius:10px;background:#FCEBEB;color:#A32D2D;font-weight:700">em atraso</span>':'')+'</td>'
+            +'<td class="r">1</td><td class="r" style="color:#A32D2D">'+fmtM(Number(n.valor)||0)+'</td></tr>';
+        });
+      });
+    });
   });
   rPrev+='<tr class="tr-total"><td>Total em aberto</td>'+sitTD(SR,{total:true})+'</tr>';
+  window.__qdExport = qExp;
   document.getElementById('o3-prev-tbody').innerHTML=rPrev;
   } catch(e) { console.error('Erro bloco 3:', e); }
 
