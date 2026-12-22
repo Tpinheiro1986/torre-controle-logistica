@@ -10,7 +10,7 @@
 <title>Torre de Controle — Logística</title>
 <script>
 // ===== VERSÃO DO BUILD (substituída pelo script publicar.ps1) =====
-window.__BUILD__ = { version: 'v10.22-quarter-drilldown', date: '21/12/2026' };
+window.__BUILD__ = { version: 'v10.23-clientes-layout', date: '22/12/2026' };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -111,6 +111,98 @@ body.abertas-on .container{max-width:1860px}
 #abertas-table th{white-space:nowrap}
 #abertas-table{table-layout:auto}
 @media(max-width:1919px){ body.abertas-on .container{max-width:96vw} }
+/* ===== v10.23 — aba Clientes: layout novo (sem rolagem horizontal) ===== */
+body.clientes-on .container{max-width:1860px}
+@media(max-width:1919px){ body.clientes-on .container{max-width:96vw} }
+#sec-clientes{--cx-navy:#0B3A66;--cx-ink:var(--text);--cx-mut:var(--text2);--cx-line:var(--border);--cx-soft:var(--bg2)}
+#sec-clientes .cx-num,#sec-clientes .cx-h1,#sec-clientes .cx-h2{font-family:'Montserrat','Inter',sans-serif;font-variant-numeric:tabular-nums}
+#sec-clientes .cx-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+#sec-clientes .cx-h1{margin:0;font-size:26px;font-weight:800;color:var(--cx-ink);letter-spacing:-.01em}
+#sec-clientes .cx-h2{margin:0;font-size:17px;font-weight:700;color:var(--cx-ink)}
+#sec-clientes .cx-sub{margin:3px 0 0;font-size:12.5px;color:var(--cx-mut)}
+#sec-clientes .cx-btn-xls{font:600 13px Inter,sans-serif;color:#fff;background:#1D8A66;border:0;border-radius:10px;padding:10px 16px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+#sec-clientes .cx-btn-xls:hover{background:#177455}
+#sec-clientes .cx-kpis{display:grid;grid-template-columns:1.35fr repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#sec-clientes .cx-kpi{background:var(--bg);border:1px solid var(--cx-line);border-radius:16px;padding:16px 18px;box-shadow:0 6px 20px -14px rgba(0,74,135,.25)}
+#sec-clientes .cx-kpi .l{font-size:12px;color:var(--cx-mut)}
+#sec-clientes .cx-kpi .v{font-family:'Montserrat','Inter',sans-serif;font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;margin-top:4px;line-height:1.15}
+#sec-clientes .cx-kpi .s{font-size:12px;color:var(--cx-mut);margin-top:2px}
+#sec-clientes .cx-kpi.hero{background:var(--cx-navy);border-color:var(--cx-navy);color:#fff;display:flex;align-items:center;gap:18px}
+#sec-clientes .cx-kpi.hero .l,#sec-clientes .cx-kpi.hero .s{color:#B9D3EA}
+#sec-clientes .cx-kpi.hero .v{font-size:34px;font-weight:800;color:#fff}
+#sec-clientes .cx-filtros{background:var(--bg);border:1px solid var(--cx-line);border-radius:16px;padding:12px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 20px -14px rgba(0,74,135,.25)}
+#sec-clientes .cx-filtros .fbar{background:transparent;border:0;box-shadow:none;padding:0;margin:0;gap:8px}
+#sec-clientes .cx-filtros .fl{font-size:12px;font-weight:600;color:var(--cx-mut);text-transform:none;letter-spacing:0;margin-right:4px}
+#sec-clientes .cx-filtros .fbtn{font:500 12px Inter,sans-serif;padding:7px 12px;border-radius:999px;border:1px solid var(--border2);background:var(--bg);color:var(--cx-ink);display:inline-flex;align-items:center;gap:7px}
+#sec-clientes .cx-filtros .fbtn:hover{border-color:#0072BC;color:#0072BC}
+#sec-clientes .cx-filtros .fbtn.on{background:var(--cx-navy);border-color:var(--cx-navy);color:#fff;box-shadow:none}
+#sec-clientes .cx-filtros .fbtn b{font-family:'Montserrat','Inter',sans-serif;font-weight:700}
+#sec-clientes #clientes-reg-btns,#sec-clientes #clientes-sit-btns,#sec-clientes .cx-grp{display:contents}
+#sec-clientes .cx-dot{width:8px;height:8px;border-radius:4px;display:inline-block;flex:none}
+#sec-clientes .cx-seg{display:inline-flex;background:var(--cx-soft);border-radius:10px;padding:3px;gap:2px}
+#sec-clientes .cx-filtros .cx-seg .fbtn{border:0;border-radius:8px;padding:8px 14px;font-size:13px;background:transparent;color:var(--cx-mut)}
+#sec-clientes .cx-filtros .cx-seg .fbtn.on{background:var(--bg);color:#0B3A66;font-weight:600;box-shadow:0 1px 2px rgba(11,39,64,.14)}
+#sec-clientes .cx-sep{width:1px;height:26px;background:var(--cx-line);margin:0 4px}
+#sec-clientes .cx-busca{margin-left:auto;flex:1 1 280px;max-width:440px;display:flex;align-items:center;gap:8px;border:1px solid var(--border2);border-radius:10px;padding:0 12px;background:var(--cx-soft);color:var(--cx-mut)}
+#sec-clientes .cx-busca input{border:0;outline:0;background:transparent;font:13px Inter,sans-serif;padding:9px 0;width:100%;color:var(--cx-ink)}
+#sec-clientes .cx-busca:focus-within{border-color:#0072BC}
+#sec-clientes .cx-card{background:var(--bg);border:1px solid var(--cx-line);border-radius:16px;overflow:hidden;box-shadow:0 6px 20px -14px rgba(0,74,135,.25)}
+#sec-clientes .cx-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 12px;flex-wrap:wrap}
+#sec-clientes .cx-leg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--cx-mut);align-items:center}
+#sec-clientes .cx-leg span{display:inline-flex;align-items:center;gap:5px}
+#sec-clientes .cx-tw{overflow-x:auto}
+#sec-clientes .cx-t{width:100%;min-width:980px;border-collapse:separate;border-spacing:0;font-size:13px;table-layout:fixed}
+#sec-clientes .cx-t th{font-size:11px;font-weight:600;color:var(--cx-mut);text-align:left;padding:11px 14px;background:var(--cx-soft);border-bottom:1px solid var(--cx-line);white-space:nowrap}
+#sec-clientes .cx-t td{padding:13px 14px;border-bottom:1px solid var(--cx-line);vertical-align:middle;color:var(--cx-ink)}
+#sec-clientes .cx-t .r{text-align:right;white-space:nowrap}
+#sec-clientes .cx-t tbody tr:last-child td{border-bottom:0}
+#sec-clientes .cx-t tr.cx-link{cursor:pointer}
+#sec-clientes .cx-t tr.cx-link:hover td{background:#0072BC0D}
+#sec-clientes .cx-t tr.grp-cab td{background:transparent;font-weight:400}
+#sec-clientes .cx-t tr.grp-cab.aberto td{background:#0072BC0F}
+#sec-clientes .cx-t tr.grp-filho td{background:var(--cx-soft)}
+#sec-clientes .cx-t tr.grp-filho td:first-child{border-left:0;padding-left:40px}
+#sec-clientes .cx-nome{display:flex;align-items:center;gap:10px;min-width:0}
+#sec-clientes .cx-nome>div{min-width:0}
+#sec-clientes .cx-nome .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sec-clientes .grp-filho .cx-nome .n,#sec-clientes .cx-flat .cx-nome .n{font-weight:600}
+#sec-clientes .cx-nome .d{font-size:12px;color:var(--cx-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sec-clientes .cx-chev{color:var(--text3);font-size:11px;display:inline-block;transition:transform .15s;flex:none}
+#sec-clientes .grp-cab.aberto .grp-chev{transform:rotate(90deg)}
+#sec-clientes .cx-otd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#sec-clientes .cx-otd b{font-family:'Montserrat','Inter',sans-serif;font-size:15px}
+#sec-clientes .cx-otd span{font-size:11px;color:var(--cx-mut);white-space:nowrap}
+#sec-clientes .cx-otdbar{height:6px;border-radius:3px;background:var(--bg3);overflow:hidden;margin-top:6px}
+#sec-clientes .cx-otdbar i{display:block;height:100%;border-radius:3px}
+#sec-clientes .cx-cart{display:flex;align-items:center;gap:10px}
+#sec-clientes .cx-bar{flex:1;display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--bg3)}
+#sec-clientes .cx-bar i{display:block;height:100%}
+#sec-clientes .cx-cart b{width:40px;text-align:right;font-family:'Montserrat','Inter',sans-serif}
+#sec-clientes .cx-pag{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-top:1px solid var(--cx-line);font-size:12px;color:var(--cx-mut);flex-wrap:wrap}
+#sec-clientes .cx-chip{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;display:inline-block}
+.cx-drawer-bg{position:fixed;inset:0;background:rgba(11,39,64,.32);z-index:400;opacity:0;pointer-events:none;transition:opacity .18s}
+.cx-drawer-bg.on{opacity:1;pointer-events:auto}
+.cx-drawer{position:fixed;top:0;right:0;bottom:0;width:min(860px,100vw);background:var(--bg);z-index:401;box-shadow:-18px 0 40px -20px rgba(11,39,64,.45);transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;overflow:hidden}
+.cx-drawer.on{transform:none}
+@media(prefers-reduced-motion:reduce){.cx-drawer,.cx-drawer-bg{transition:none}}
+.cx-dw-head{padding:22px 26px 16px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:14px}
+.cx-dw-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.cx-dw-top h2{margin:2px 0 0;font:800 22px 'Montserrat','Inter',sans-serif;color:var(--text)}
+.cx-dw-mat{font-size:12px;color:var(--text2)}
+.cx-dw-x{width:36px;height:36px;border-radius:9px;border:1px solid var(--border2);background:var(--bg);color:var(--text);font-size:15px;cursor:pointer}
+.cx-dw-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cx-dw-kpis>div{border-radius:12px;padding:11px 14px;background:var(--bg2)}
+.cx-dw-kpis .l{font-size:11px;color:var(--text2)}
+.cx-dw-kpis .v{font:700 21px 'Montserrat','Inter',sans-serif;font-variant-numeric:tabular-nums}
+.cx-dw-kpis .s{font-size:11px;color:var(--text2)}
+.cx-dw-body{overflow:auto;padding:0 26px 24px;flex:1}
+.cx-dw-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;table-layout:fixed}
+.cx-dw-t th{position:sticky;top:0;font-size:11px;font-weight:600;color:var(--text2);text-align:left;padding:10px 10px;background:var(--bg2);border-bottom:1px solid var(--border);z-index:1}
+.cx-dw-t td{padding:10px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx-dw-t .r{text-align:right}
+.cx-dw-t .nf{font-family:'Montserrat','Inter',sans-serif;font-weight:700}
+.cx-dw-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--text2);gap:10px}
+@media(max-width:1100px){#sec-clientes .cx-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#sec-clientes .cx-kpi.hero{grid-column:1/-1}.cx-dw-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* v10.21: extrato da Notas em Aberto agrupado por romaneio (viagem) */
 .rom-ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .rom-ctrl .fl{font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em}
@@ -1105,63 +1197,75 @@ table.dt th{color:#33536F}
       <div id="clientes-content" style="display:none">
         <div id="clientes-cli-aviso" style="display:none"></div>
 
+        <!-- v10.23: cabeçalho da aba -->
+        <div class="cx-head">
+          <div>
+            <h2 class="cx-h1">Clientes</h2>
+            <p class="cx-sub" id="clientes-sub">Performance de entrega e carteira em aberto por matriz e cliente.</p>
+          </div>
+          <button class="cx-btn-xls" onclick="exportarClientesExcel(event)">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar NFs (Excel)
+          </button>
+        </div>
+
         <!-- KPIs -->
-        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px" id="clientes-kpis"></div>
+        <div class="cx-kpis" id="clientes-kpis"></div>
 
         <!-- Filtros -->
-        <div class="fbar" id="clientes-fbar">
-          <span class="fl">Visão</span>
-          <button class="fbtn on" id="clientes-v-mat" onclick="clientesVisao('mat')" title="Agrupa os clientes pela Matriz do cadastro (todas as UFs). Clique na matriz para abrir os clientes dela.">Por Matriz</button>
-          <button class="fbtn" id="clientes-v-cli" onclick="clientesVisao('cli')">Por Cliente</button>
-          <span id="clientes-grp-btns"></span>
-          <div class="fdiv"></div>
-          <span class="fl">Região</span>
-          <button class="fbtn on" id="clientes-r-todas" onclick="clientesFilterReg('todas',this)">Todas</button>
-          <span id="clientes-reg-btns"></span>
-          <div class="fdiv"></div>
-          <input id="clientes-search" type="text" placeholder="Buscar matriz, cliente, razão social, CNPJ, cidade, UF, NF ou pedido..."
-            class="form-input" style="max-width:340px;padding:5px 12px;font-size:12px" oninput="clientesSearch()">
-        </div>
-        <!-- v10.20: Situação — mesma régua e pills da Notas em Aberto -->
-        <div class="fbar" id="clientes-fbar-sit">
-          <span class="fl">Situação</span>
-          <button class="fbtn on" id="clientes-s-todas" data-k="todas" onclick="clientesFilterSit('todas')" title="Todas as NFs do cliente (entregues + em aberto)">Todas</button>
-          <button class="fbtn" id="clientes-s-aberto" data-k="aberto" onclick="clientesFilterSit('aberto')" title="Toda a carteira em aberto (ainda não entregue)">Em aberto <span style="opacity:.6" id="clientes-s-aberto-q"></span></button>
-          <span id="clientes-sit-btns"></span>
+        <div class="cx-filtros">
+          <div class="fbar" id="clientes-fbar">
+            <div class="cx-seg">
+              <button class="fbtn on" id="clientes-v-mat" onclick="clientesVisao('mat')" title="Agrupa os clientes pela Matriz do cadastro (todas as UFs). Clique na matriz para abrir os clientes dela.">Por matriz</button>
+              <button class="fbtn" id="clientes-v-cli" onclick="clientesVisao('cli')">Por cliente</button>
+            </div>
+            <span id="clientes-grp-btns" class="cx-grp"></span>
+            <span class="cx-sep"></span>
+            <button class="fbtn on" id="clientes-r-todas" onclick="clientesFilterReg('todas',this)">Todas as regiões</button>
+            <span id="clientes-reg-btns"></span>
+            <label class="cx-busca">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="clientes-search" type="search" aria-label="Buscar clientes" placeholder="Matriz, cliente, razão social, CNPJ, cidade, UF, NF ou pedido" oninput="clientesSearch()">
+            </label>
+          </div>
+          <!-- v10.20: Situação — mesma régua e pills da Notas em Aberto -->
+          <div class="fbar" id="clientes-fbar-sit">
+            <span class="fl">Situação</span>
+            <button class="fbtn on" id="clientes-s-todas" data-k="todas" onclick="clientesFilterSit('todas')" title="Todas as NFs do cliente (entregues + em aberto)">Todas</button>
+            <button class="fbtn" id="clientes-s-aberto" data-k="aberto" onclick="clientesFilterSit('aberto')" title="Toda a carteira em aberto (ainda não entregue)">Em aberto <b id="clientes-s-aberto-q"></b></button>
+            <span id="clientes-sit-btns"></span>
+          </div>
         </div>
 
-        <!-- Quadro 1: performance por cliente -->
-        <div class="card">
-          <div class="slabel" style="flex-wrap:wrap"><span class="slabel-num">1</span><span id="clientes-q1-titulo">Performance por Cliente</span>
-            <button onclick="exportarClientesExcel(event)" style="margin-left:auto;padding:6px 14px;background:#1D9E75;color:#fff;border:0;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
-              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Exportar NFs (Excel)
-            </button>
+        <!-- Quadro 1: performance por matriz / cliente -->
+        <div class="cx-card">
+          <div class="cx-card-head">
+            <div>
+              <h3 class="cx-h2" id="clientes-q1-titulo">Performance por Matriz</h3>
+              <p class="cx-sub" id="clientes-q1-nota">OTD e prazo médio contam só entregas finalizadas.</p>
+            </div>
+            <div class="cx-leg" id="clientes-legenda"></div>
           </div>
-          <p id="clientes-q1-nota" style="font-size:11px;color:var(--text2);margin-bottom:10px">
-            OTD e Prazo Médio consideram só entregas finalizadas. Valor Pendente = tudo que ainda não foi entregue.
-          </p>
-          <div style="overflow-x:auto">
-            <table class="dt">
+          <div class="cx-tw">
+            <table class="cx-t">
               <thead><tr>
-                <th id="clientes-th1">Matriz</th>
-                <th id="clientes-th2">Cliente</th>
-                <th id="clientes-th3">UF</th>
-                <th class="r">Finalizadas</th>
-                <th class="r" style="color:#3B6D11">On Time</th>
-                <th class="r" style="color:#A32D2D">Off Time</th>
-                <th class="r">OTD%</th>
-                <th class="r">Prazo Médio</th>
-                <th class="r" style="color:#0072BC">Receita Finalizada</th>
-                <th class="sit-slot"></th>
-                <th style="min-width:80px">OTD Perf.</th>
+                <th style="width:25%" id="clientes-th1">Matriz / cliente</th>
+                <th style="width:17%">OTD</th>
+                <th class="r" style="width:8%">Prazo médio</th>
+                <th class="r" style="width:10%">Receita finalizada</th>
+                <th style="width:24%">Carteira em aberto</th>
+                <th class="r" style="width:7%">Em atraso</th>
+                <th class="r" style="width:9%">Valor aberto</th>
               </tr></thead>
               <tbody id="clientes-tbody"></tbody>
             </table>
           </div>
-          <div id="clientes-paginacao" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12px;color:var(--text2)"></div>
+          <div class="cx-pag" id="clientes-paginacao"></div>
         </div>
 
+        <!-- v10.23: NFs do cliente em painel lateral -->
+        <div class="cx-drawer-bg" id="clientes-drawer-bg" onclick="clientesFecharNF()"></div>
+        <aside class="cx-drawer" id="clientes-drawer" aria-label="NFs do cliente" aria-hidden="true"></aside>
       </div>
     </div>
 
@@ -1777,6 +1881,8 @@ function switchTab(id, btn){
   if(id==='leadtime'){ renderLeadTimes(); }
   // v10.2: tela larga só enquanto a aba Notas em Aberto está ativa
   document.body.classList.toggle('abertas-on', id==='abertas' || id==='consulta');
+  document.body.classList.toggle('clientes-on', id==='clientes');   // v10.23
+  if(id!=='clientes' && typeof clientesFecharNF==='function') clientesFecharNF();
   if(id==='abertas'){ renderAbertas(); }
   if(id==='consulta' && typeof initConsulta==='function'){ initConsulta(); }
 }
@@ -3475,7 +3581,7 @@ function transpToggleNF(ti, rowEl){
 let clientesFilter_state = {sit:'todas', reg:'todas', vis:'mat'};   // v10.11: abre agrupado por Matriz
 let clientesPage = 1;
 const CLIENTES_PER_PAGE = 50;
-const CLIENTES_COLS = 9 + SIT_N_COLS + 1;   // v10.16: colunas da régua única
+const CLIENTES_COLS = 7;   // v10.23: OTD e carteira agrupados (sem rolagem horizontal)
 
 // Situações: as 6 em aberto (mesma paleta do painel) + as finalizadas.
 // v10.10: Devolvida e Cancelada ganharam rótulo (antes caíam no fallback cinza).
@@ -3540,7 +3646,7 @@ function clientesMontarSit(lista){
       const b = document.createElement('button');
       b.className = 'fbtn'; b.dataset.k = s.k;
       const qt = s.k==='_atraso' ? r.atraso : r[s.k];
-      b.innerHTML = esc(s.lbl)+' <span style="opacity:.6">'+(qt||0).toLocaleString('pt-BR')+'</span>';
+      b.innerHTML = '<span class="cx-dot" style="background:'+s.cor+'"></span>'+esc(s.lbl)+' <b>'+(qt||0).toLocaleString('pt-BR')+'</b>';
       if(s.k==='_atraso') b.style.color = '#A32D2D';
       b.onclick = function(){ clientesFilterSit(s.k); };
       box.appendChild(b);
@@ -3698,9 +3804,8 @@ function renderClientesTabela(){
   if(clientesPage < 1) clientesPage = 1;
   const slice = lista.slice((clientesPage-1)*CLIENTES_PER_PAGE, clientesPage*CLIENTES_PER_PAGE);
 
-  document.getElementById('clientes-q1-titulo').textContent = porMatriz ? 'Performance por Matriz' : 'Performance por Cliente';
-  document.getElementById('clientes-th1').textContent = 'Matriz';
-  document.getElementById('clientes-th2').textContent = porMatriz ? 'Clientes (todas as UFs)' : 'Cliente';
+  document.getElementById('clientes-q1-titulo').textContent = porMatriz ? 'Performance por matriz' : 'Performance por cliente';
+  document.getElementById('clientes-th1').textContent = porMatriz ? 'Matriz / cliente' : 'Cliente';
   grpBotoes('clientes-grp-btns', porMatriz, 'clientes-tbody');
 
   // KPIs (respeitam os filtros) — sempre sobre os clientes, nas duas visões
@@ -3711,60 +3816,76 @@ function renderClientesTabela(){
   const tPend = tSit.total, tAtr = tSit.atraso, tPendVal = tSit.total_val;
   const nMat = new Set(clientes.map(c=>matDe(c.mat,c.n))).size;
   const otdGeral = tFin>0 ? (tOn/tFin*100) : null;
-  const corOTD = v => v==null?'var(--text2)':v>=99?'#004A87':v>=80?'#378ADD':'#E24B4A';
+  const pctAtr = tPend>0 ? (tAtr/tPend*100).toFixed(1).replace('.',',')+'% da carteira com previsão vencida' : 'NFs em aberto com previsão vencida';
+  const arco = 226.2, cheio = otdGeral!=null ? Math.max(0, Math.min(1, otdGeral/100))*arco : 0;
   document.getElementById('clientes-kpis').innerHTML =
-     kpiBox('Clientes', clientes.length.toLocaleString('pt-BR'), nMat.toLocaleString('pt-BR')+' matriz(es) na seleção', 'var(--text)')
-    +kpiBox('OTD Geral', otdGeral!=null?otdGeral.toFixed(1)+'%':'—', tOn.toLocaleString('pt-BR')+' de '+tFin.toLocaleString('pt-BR')+' finalizadas', corOTD(otdGeral))
-    +kpiBox('NFs em Aberto', tPend.toLocaleString('pt-BR'), clientesSitTexto() || 'ainda não entregues', '#854F0B')
-    +kpiBox('Em atraso', tAtr.toLocaleString('pt-BR'), 'NFs em aberto com previsão vencida', '#A32D2D')
-    +kpiBox('Valor em aberto', fmtM(tPendVal), 'carteira a entregar', '#A32D2D');
+     '<div class="cx-kpi hero">'
+      + '<svg width="82" height="82" viewBox="0 0 86 86" role="img" aria-label="OTD geral"><circle cx="43" cy="43" r="36" fill="none" stroke="#2A5A86" stroke-width="9"/>'
+      + '<circle cx="43" cy="43" r="36" fill="none" stroke="#5CC8F5" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+cheio.toFixed(1)+' '+arco+'" transform="rotate(-90 43 43)"/></svg>'
+      + '<div><div class="l">OTD geral</div><div class="v">'+(otdGeral!=null?otdGeral.toFixed(1).replace('.',',')+'%':'—')+'</div>'
+      + '<div class="s">'+tOn.toLocaleString('pt-BR')+' de '+tFin.toLocaleString('pt-BR')+' finalizadas no prazo</div></div></div>'
+    + cxKpi('Clientes', clientes.length.toLocaleString('pt-BR'), 'em '+nMat.toLocaleString('pt-BR')+' matriz'+(nMat===1?'':'es'), 'var(--text)')
+    + cxKpi('NFs em aberto', tPend.toLocaleString('pt-BR'), clientesSitTexto() || 'ainda não entregues', '#8A5A12')
+    + cxKpi('Em atraso', tAtr.toLocaleString('pt-BR'), pctAtr, '#A32D2D')
+    + cxKpi('Valor em aberto', fmtM(tPendVal), 'carteira a entregar', 'var(--text)');
 
-  const otdC   = v => v==null?'color:var(--text2)':v>=99?'color:#004A87;font-weight:600':v>=80?'color:#378ADD;font-weight:600':'color:#E24B4A;font-weight:600';
-  const prazoC = v => v==null?'color:var(--text2)':v<=3?'color:#3B6D11;font-weight:600':v<=5?'color:#854F0B;font-weight:600':'color:#A32D2D;font-weight:600';
+  // Legenda da barra de carteira
+  const leg = document.getElementById('clientes-legenda');
+  if(leg) leg.innerHTML = '<span>Barra da carteira, em escala com a maior linha:</span>'
+    + ABERTAS_SIT.map(s=>'<span><i class="cx-dot" style="background:'+s.cor+'"></i>'+esc(s.curto)+'</span>').join('');
+
+  const corOTD = v => v==null?'var(--text2)':v>=99?'#004A87':v>=80?'#2A6FB0':'#C2413D';
+  const corPrazo = v => v==null?'var(--text2)':v<=3?'#2F6B12':v<=5?'#8A5A12':'#A32D2D';
+  // Escala da barra: a maior carteira da página
+  const maxTot = Math.max(1, ...slice.map(x => ((x._sit||{}).total||0)));
+
+  const nomeCel = (titulo, detalhe, chev, extra) =>
+    '<td><div class="cx-nome">'+(chev||'')+'<div><div class="n" title="'+esc(titulo)+'">'+esc(titulo)+'</div>'
+    + (detalhe?'<div class="d" title="'+esc(detalhe)+'">'+esc(detalhe)+'</div>':'')+(extra||'')+'</div></div></td>';
 
   // Colunas numéricas — iguais para a linha da matriz e a do cliente
-  const metricas = c => {
-    const corReg = REG_CORES[c.regiao] || '#888';
-    return '<td><span style="font-size:10px;padding:2px 7px;border-radius:12px;background:'+corReg+'18;color:'+corReg+';font-weight:600;white-space:nowrap" title="'+esc(c._ufsTxt||c.regiao||'')+'">'
-        +esc(c.uf||'—')+((c.uf_extra||0)>0?' +'+c.uf_extra:'')+'</span></td>'
-      +'<td class="r">'+(c.fin||0)+'</td>'
-      +'<td class="r" style="color:#3B6D11">'+(c.on||0)+'</td>'
-      +'<td class="r" style="color:'+((c.off||0)>0?'#A32D2D':'var(--text2)')+'">'+(c.off||0)+'</td>'
-      +'<td class="r" style="'+otdC(c.otd)+'">'+(c.otd!=null?c.otd.toFixed(1)+'%':'—')+'</td>'
-      +'<td class="r" style="'+prazoC(c.prazo_medio)+'">'+(c.prazo_medio!=null?c.prazo_medio.toFixed(1)+' dias':'—')+'</td>'
-      +'<td class="r" style="color:#0072BC;font-weight:500">'+((c.fin_val||0)>0?fmtM(c.fin_val):'—')+'</td>'
-      +sitTD(c._sit)
-      +'<td style="min-width:80px;padding-right:10px">'
-        +'<div style="height:5px;background:var(--bg2);border-radius:3px;overflow:hidden">'
-        +'<div style="height:100%;width:'+(c.otd||0)+'%;background:'+((c.otd||0)>=99?'#004A87':(c.otd||0)>=80?'#378ADD':'#E24B4A')+';border-radius:3px"></div></div>'
-        +'<div style="font-size:9px;color:var(--text2);margin-top:2px">'+(c._nfs||[]).length+' NF(s) na lista</div>'
-      +'</td>';
+  const metricas = (c, forte) => {
+    const s = c._sit || sitResumo([]);
+    const fin = c.fin||0, on = c.on||0, off = c.off||0;
+    const cor = corOTD(c.otd);
+    const det = ABERTAS_SIT.filter(x=>(s[x.k]||0)>0).map(x=>x.curto+' '+s[x.k]).join(' · ');
+    const barra = ABERTAS_SIT.map(x=>(s[x.k]||0)>0 ? '<i style="width:'+((s[x.k]/maxTot)*100).toFixed(2)+'%;background:'+x.cor+'"></i>' : '').join('');
+    return '<td>'+(c.otd!=null
+        ? '<div class="cx-otd"><b style="color:'+cor+'">'+c.otd.toFixed(1).replace('.',',')+'%</b>'
+          + '<span>'+on.toLocaleString('pt-BR')+' / '+fin.toLocaleString('pt-BR')+(off>0?' · <span style="color:#A32D2D">'+off.toLocaleString('pt-BR')+' off</span>':'')+'</span></div>'
+          + '<div class="cx-otdbar"><i style="width:'+c.otd+'%;background:'+cor+'"></i></div>'
+        : '<span style="color:var(--text3)">sem entregas finalizadas</span>')+'</td>'
+      + '<td class="r cx-num" style="color:'+corPrazo(c.prazo_medio)+';font-weight:600">'+(c.prazo_medio!=null?c.prazo_medio.toFixed(1).replace('.',',')+' d':'—')+'</td>'
+      + '<td class="r cx-num" style="color:#0072BC'+(forte?';font-weight:600':'')+'">'+((c.fin_val||0)>0?fmtM(c.fin_val):'—')+'</td>'
+      + '<td>'+(s.total>0
+          ? '<div class="cx-cart"><div class="cx-bar" title="'+esc(det)+'">'+barra+'</div><b>'+s.total.toLocaleString('pt-BR')+'</b></div>'
+          : '<span style="color:var(--text3)">sem carteira em aberto</span>')+'</td>'
+      + '<td class="r cx-num" style="'+(s.atraso>0?'color:#A32D2D;font-weight:700':'color:var(--text3)')+'">'+(s.atraso>0?s.atraso.toLocaleString('pt-BR'):'—')+'</td>'
+      + '<td class="r cx-num"'+(forte?' style="font-weight:600"':'')+'>'+(s.total_val>0?fmtM(s.total_val):'—')+'</td>';
   };
 
-  // Linha do cliente (+ linha oculta do drill-down de NFs). gid != null → é filho de uma matriz.
+  // Linha do cliente. gid != null → é filho de uma matriz. Clique abre o painel de NFs.
   window.__clientesNFs = {};
+  window.__clientesLinhas = {};
   let seq = 0;
   const linhaCliente = (c, gid) => {
     const ci = seq++;
     window.__clientesNFs[ci] = c._nfs || [];
-    const temNF = (c._nfs||[]).length > 0;
-    const tip = (c.razao?'Razão social: '+c.razao:'') + (c.cnpj?' · CNPJ '+c.cnpj+((c.cnpj_extra||0)>0?' (+'+c.cnpj_extra+')':''):'');
+    window.__clientesLinhas[ci] = c;
     const filho = gid!=null;
-    let h = '<tr class="'+(filho?'grp-filho':'')+'"'+(filho?' data-grp="'+gid+'" style="display:none'+(temNF?';cursor:pointer':'')+'"':(temNF?' style="cursor:pointer"':''))
-      + (temNF?' onclick="clientesToggleNF('+ci+',this)"':'')+'>'
-      + '<td>'+(filho?'<span class="grp-recuo"></span>':cliChipMat(c.mat))+'</td>'
-      + '<td style="font-weight:500;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(tip)+'">'
-        + (temNF?'<span class="cli-chev" style="display:inline-block;width:9px;transition:transform .15s;color:var(--text3)">▸</span> ':'')+esc(c.n||'—')
-        + (c.razao && c.razao!==c.n ? '<span class="cli-razao">'+esc(c.razao)+'</span>' : '')+'</td>'
-      + metricas(c) + '</tr>';
-    if(temNF) h += '<tr id="cli-d-'+ci+'"'+(filho?' data-grp="'+gid+'" data-det="1"':'')+' style="display:none"><td colspan="'+CLIENTES_COLS+'" style="padding:0;background:var(--bg2)"></td></tr>';
-    return h;
+    const local = [c.cidade, c.uf].filter(Boolean).join(' · ');
+    const det = (c.razao && c.razao!==c.n ? c.razao : '') + (local ? ((c.razao && c.razao!==c.n)?' · ':'')+local : '');
+    const chip = filho ? '' : '<div style="margin-top:3px">'+cliChipMat(c.mat)+'</div>';
+    return '<tr class="cx-link'+(filho?' grp-filho':' cx-flat')+'"'+(filho?' data-grp="'+gid+'" style="display:none"':'')
+      + ' onclick="clientesToggleNF('+ci+',this)" title="Clique para ver as NFs do cliente">'
+      + nomeCel(c.n||'—', det, '<span class="cx-chev">▶</span>', chip)
+      + metricas(c, !filho) + '</tr>';
   };
 
   let rows = '';
   if(!slice.length){
-    rows = '<tr><td colspan="'+CLIENTES_COLS+'" style="color:var(--text3);text-align:center;padding:20px">'
-         + (porMatriz?'Nenhuma matriz encontrada':'Nenhum cliente encontrado')+'</td></tr>';
+    rows = '<tr><td colspan="'+CLIENTES_COLS+'" style="color:var(--text3);text-align:center;padding:24px">'
+         + (porMatriz?'Nenhuma matriz encontrada para estes filtros.':'Nenhum cliente encontrado para estes filtros.')+'</td></tr>';
   } else if(porMatriz){
     // v10.11: a MATRIZ é o drill-down — a linha soma todos os clientes dela,
     // de qualquer UF; clicar abre (no lugar) todos os clientes da matriz.
@@ -3772,12 +3893,11 @@ function renderClientesTabela(){
     slice.forEach(m => {
       const gid = grpNovoId();
       const nomes = m._clientes.map(x=>x.n);
-      rows += '<tr class="grp-cab" data-grp-head="'+gid+'" onclick="grpToggle(this.dataset.grpHead,this)" title="Clique para abrir os '+nomes.length+' cliente(s) desta matriz">'
-        + '<td style="white-space:nowrap"><span class="grp-chev">▸</span> '+cliChipMat(m.n)+'</td>'
-        + '<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(nomes.join(', '))+'">'
-          + '<strong>'+nomes.length+' cliente'+(nomes.length>1?'s':'')+'</strong>'
-          + ' <span style="color:var(--text2);font-size:11px">· '+Object.keys(m._ufs).length+' UF'+(Object.keys(m._ufs).length>1?'s':'')+': '+esc(Object.keys(m._ufs).sort().join(', '))+'</span></td>'
-        + metricas(m) + '</tr>';
+      const ufs = Object.keys(m._ufs).sort();
+      const ufTxt = ufs.length>5 ? ufs.slice(0,5).join(', ')+' +'+(ufs.length-5) : ufs.join(', ');
+      rows += '<tr class="grp-cab cx-link" data-grp-head="'+gid+'" onclick="grpToggle(this.dataset.grpHead,this)" title="Clique para abrir os '+nomes.length+' cliente(s) desta matriz">'
+        + nomeCel(m.n, nomes.length+' cliente'+(nomes.length>1?'s':'')+(ufTxt?' · '+ufTxt:''), '<span class="grp-chev cx-chev" style="color:#0072BC">▶</span>')
+        + metricas(m, true) + '</tr>';
       m._clientes.forEach(c => { rows += linhaCliente(c, gid); });
     });
     window.__clientesAbrirTudo = abrirTudo;
@@ -3790,21 +3910,25 @@ function renderClientesTabela(){
   // Nota do quadro
   const nota = document.getElementById('clientes-q1-nota');
   if(nota){
-    nota.innerHTML = 'OTD e Prazo Médio consideram só entregas finalizadas. Valor Pendente = carteira em aberto (sem devolvidas).'
-      + (porMatriz
-          ? ' <span style="color:#0072BC;font-weight:600">Clique na matriz para abrir todos os clientes dela (todas as UFs) · clique no cliente para abrir as NFs.</span>'
-          : ' <span style="color:#0072BC;font-weight:600">Clique no cliente para abrir as NFs · clique na matriz para filtrar por ela.</span>')
-      + (clientesFilter_state.sit!=='todas' ? ' <span style="color:#854F0B;font-weight:600">Filtro de situação: '+esc(clientesSitTexto())+' — NFs e carteira só desta situação.</span>' : '');
+    nota.innerHTML = (porMatriz
+          ? 'Clique na matriz para abrir os clientes. Clique no cliente para ver as NFs.'
+          : 'Clique no cliente para ver as NFs. Clique na matriz para filtrar por ela.')
+      + (clientesFilter_state.sit!=='todas' ? ' <span style="color:#8A5A12;font-weight:600">Situação: '+esc(clientesSitTexto())+'. NFs e carteira só desta situação.</span>' : '');
   }
 
   // Paginação
-  let pag = '<span>'+total.toLocaleString('pt-BR')+(porMatriz?' matriz(es) · '+clientes.length.toLocaleString('pt-BR')+' cliente(s)':' cliente(s)')+'</span><span style="margin:0 8px">|</span>';
+  let pag = '<span>'+total.toLocaleString('pt-BR')+(porMatriz?' matriz'+(total===1?'':'es')+' · '+clientes.length.toLocaleString('pt-BR')+' cliente'+(clientes.length===1?'':'s'):' cliente'+(total===1?'':'s'))
+          + '. OTD e prazo médio contam só entregas finalizadas.</span><span style="display:flex;align-items:center;gap:6px">';
   if(pages > 1){
-    pag += '<button class="btn-sm" onclick="clientesPaginar(-1)" '+(clientesPage<=1?'disabled':'')+'>← Ant</button>';
-    pag += '<span style="margin:0 6px">Pág '+clientesPage+' de '+pages+'</span>';
-    pag += '<button class="btn-sm" onclick="clientesPaginar(1)" '+(clientesPage>=pages?'disabled':'')+'>Próx →</button>';
+    pag += '<button class="btn-sm" onclick="clientesPaginar(-1)" '+(clientesPage<=1?'disabled':'')+' aria-label="Página anterior">‹ Anterior</button>';
+    pag += '<span>Página '+clientesPage+' de '+pages+'</span>';
+    pag += '<button class="btn-sm" onclick="clientesPaginar(1)" '+(clientesPage>=pages?'disabled':'')+' aria-label="Próxima página">Próxima ›</button>';
   }
-  document.getElementById('clientes-paginacao').innerHTML = pag;
+  document.getElementById('clientes-paginacao').innerHTML = pag + '</span>';
+}
+
+function cxKpi(lbl, val, sub, cor){
+  return '<div class="cx-kpi"><div class="l">'+lbl+'</div><div class="v" style="color:'+cor+'">'+val+'</div><div class="s">'+esc(sub)+'</div></div>';
 }
 
 // Drill-down da visão Por Matriz → filtra pela matriz e mostra os clientes
@@ -3826,74 +3950,100 @@ function clientesPaginar(dir){
   document.getElementById('clientes-tbody')?.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
-// Drill-down do cliente: tabela única, situação em badge colorido,
-// renderizada sob demanda (lazy) para não pesar a aba.
 function clientesToggleNF(ci, rowEl){
-  const d = document.getElementById('cli-d-'+ci);
-  if(!d) return;
-  const abrir = d.style.display === 'none';
-  d.style.display = abrir ? 'table-row' : 'none';
-  const ch = rowEl && rowEl.querySelector ? rowEl.querySelector('.cli-chev') : null;
-  if(ch) ch.style.transform = abrir ? 'rotate(90deg)' : 'rotate(0deg)';
-  if(!abrir) return;
-  const cell = d.firstElementChild;
-  if(cell.dataset.done === '1') return;
+  const c = window.__clientesLinhas && window.__clientesLinhas[ci];
+  if(!c) return;
+  window.__clientesDw = {ci:ci, lim:100};
+  clientesDesenharNF();
+  document.getElementById('clientes-drawer').classList.add('on');
+  document.getElementById('clientes-drawer').setAttribute('aria-hidden','false');
+  document.getElementById('clientes-drawer-bg').classList.add('on');
+  document.addEventListener('keydown', clientesEscNF);
+  setTimeout(()=>{ const x=document.querySelector('#clientes-drawer .cx-dw-x'); if(x) x.focus(); }, 60);
+}
+function clientesEscNF(e){ if(e.key==='Escape') clientesFecharNF(); }
+function clientesFecharNF(){
+  document.getElementById('clientes-drawer').classList.remove('on');
+  document.getElementById('clientes-drawer').setAttribute('aria-hidden','true');
+  document.getElementById('clientes-drawer-bg').classList.remove('on');
+  document.removeEventListener('keydown', clientesEscNF);
+}
+function clientesMaisNF(){ if(window.__clientesDw){ window.__clientesDw.lim += 100; clientesDesenharNF(); } }
 
-  const nfs = (window.__clientesNFs && window.__clientesNFs[ci]) || [];
-  let html = '<div style="padding:10px 14px 14px 26px">';
-  if(!nfs.length){
-    html += '<div style="padding:12px;color:var(--text3);font-size:12px">Nenhuma NF para os filtros atuais.</div></div>';
-    cell.innerHTML = html; cell.dataset.done = '1'; return;
-  }
-  const totalVal = nfs.reduce((a,n)=>a+(n.valor||0),0);
-  const totalPesoCli = nfs.reduce((a,n)=>a+(n.peso||0),0);
-  let resumo = '<span style="font-weight:600">'+nfs.length+' NF(s)</span>'
-             + '<span style="margin:0 8px;color:var(--border2)">|</span>'
-             + '<span style="font-weight:600">'+fmtM(totalVal)+'</span>'
-             + (totalPesoCli>0?'<span style="margin:0 8px;color:var(--border2)">|</span><span style="font-weight:600;color:var(--text2)">'+fmtKgTotal(totalPesoCli)+'</span>':'');
-  // v10.16: em aberto pela régua única + finalizadas
+// Painel lateral do cliente: KPIs, resumo por situação e as NFs
+// (em atraso primeiro, depois em aberto, depois finalizadas).
+function clientesDesenharNF(){
+  const st = window.__clientesDw; if(!st) return;
+  const c = window.__clientesLinhas[st.ci];
+  const nfs0 = (window.__clientesNFs && window.__clientesNFs[st.ci]) || [];
+  const box = document.getElementById('clientes-drawer');
+  const s = c._sit || sitResumo([]);
+  const peso = nfs0.reduce((a,n)=>a+(n.peso||0),0);
+  const cor = c.otd==null?'var(--text2)':c.otd>=99?'#004A87':c.otd>=80?'#2A6FB0':'#C2413D';
+  const corP = c.prazo_medio==null?'var(--text2)':c.prazo_medio<=3?'#2F6B12':c.prazo_medio<=5?'#8A5A12':'#A32D2D';
+  const local = [c.cidade, c.uf].filter(Boolean).join(', ');
+  const sub = [c.razao, c.cnpj?'CNPJ '+c.cnpj+((c.cnpj_extra||0)>0?' (+'+c.cnpj_extra+')':''):'', local].filter(Boolean).join(' · ');
+
+  // situação de cada NF e ordem
+  const itens = nfs0.map((n,i)=>({n:n, s:sitDaNF(n), i:i}));
+  itens.sort((a,b)=>{ const ra=a.s.atraso?0:a.s.aberta?1:2, rb=b.s.atraso?0:b.s.aberta?1:2; return ra-rb || a.i-b.i; });
   const contS = {}; let nAtr = 0;
-  nfs.forEach(n => { const st = sitDaNF(n); const c = contS[st.lbl] || (contS[st.lbl] = {q:0, cor:st.cor}); c.q++; if(st.atraso) nAtr++; });
+  itens.forEach(x => { const k=x.s.lbl; const q = contS[k] || (contS[k] = {q:0, cor:x.s.cor, bg:x.s.bg}); q.q++; if(x.s.atraso) nAtr++; });
+  let chips = '<span class="cx-chip" style="background:#0B3A66;color:#fff">Todas '+itens.length.toLocaleString('pt-BR')+'</span>';
   ABERTAS_SIT.map(x=>x.lbl).concat(['Entregue no Prazo','Entregue em Atraso','Devolvida','Cancelada']).concat(Object.keys(contS)).filter((v,i,a)=>a.indexOf(v)===i).forEach(lbl=>{
-    const c = contS[lbl]; if(!c) return;
-    resumo += '<span style="margin-left:6px;font-size:10px;padding:2px 8px;border-radius:12px;background:'+c.cor+'18;color:'+c.cor+';font-weight:600">'+esc(lbl)+': '+c.q+'</span>';
+    const q = contS[lbl]; if(!q) return;
+    chips += ' <span class="cx-chip" style="background:'+q.cor+'1A;color:'+q.cor+'">'+esc(lbl)+' '+q.q.toLocaleString('pt-BR')+'</span>';
   });
-  if(nAtr) resumo += '<span style="margin-left:6px;font-size:10px;padding:2px 8px;border-radius:12px;background:#FCEBEB;color:#A32D2D;font-weight:700">Em atraso: '+nAtr+'</span>';
-  html += '<div style="font-size:11px;color:var(--text2);margin-bottom:8px;display:flex;align-items:center;flex-wrap:wrap;gap:2px">'+resumo+'</div>';
-  html += '<table class="dt" style="background:var(--bg);border-radius:6px;overflow:hidden">'
-    + '<thead><tr><th>#</th><th>Nº NF</th><th>Pedido</th><th>Transportadora</th><th>Região</th><th>UF</th><th>Cidade</th>'
-    + '<th>Situação</th><th>Data Faturamento</th><th>Prev. Entrega</th><th>Data Entrega</th><th class="r">Valor NF</th><th class="r">Peso</th></tr></thead><tbody>'
-    + nfs.map((n,i)=>{
-        const s = sitDaNF(n);
-        const corReg = REG_CORES[n.regiao] || '#888';
-        return '<tr>'
-          + '<td style="color:var(--text3)">'+(i+1)+'</td>'
-          + '<td style="font-family:monospace;font-weight:600;color:'+s.cor+'">'+esc(n.nf||'—')+'</td>'
-          + '<td style="font-family:monospace;color:var(--text2)">'+esc(n.pedido||'—')+'</td>'
-          + '<td style="font-size:11px;color:var(--text2);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(n.transp||'')+'">'+esc(n.transp||'—')+'</td>'
-          + '<td><span style="font-size:10px;padding:2px 7px;border-radius:12px;background:'+corReg+'18;color:'+corReg+';font-weight:500">'+esc(n.regiao||'—')+'</span></td>'
-          + '<td style="font-weight:600">'+esc(n.uf||'—')+'</td>'
-          + '<td style="color:var(--text2);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(n.cidade||'')+'">'+esc(n.cidade||'—')+'</td>'
-          + '<td title="'+esc(s.det||'')+'">'+sitBadgeHTML(s)+'</td>'
-          + '<td style="color:var(--text2)">'+esc(n.dt_fat||'—')+'</td>'
-          + '<td style="color:var(--text2)">'+esc(n.dt_prev||'—')+'</td>'
-          + '<td style="color:'+(n.dt_ent?'var(--text)':'var(--text3)')+';font-weight:'+(n.dt_ent?'500':'400')+'">'+esc(n.dt_ent||'—')+'</td>'
-          + '<td class="r" style="color:'+s.cor+';font-weight:500">'+fmtM(n.valor)+'</td>'
-          + '<td class="r" style="color:var(--text2)">'+fmtKg(n.peso)+'</td>'
-          + '</tr>';
-      }).join('')
-    + '</tbody></table></div>';
-  cell.innerHTML = html;
-  cell.dataset.done = '1';
+  if(nAtr) chips += ' <span class="cx-chip" style="background:#FCEBEB;color:#A32D2D">Em atraso '+nAtr+'</span>';
+
+  const mostra = itens.slice(0, st.lim);
+  const linhas = mostra.map(x=>{
+    const n = x.n, si = x.s;
+    const ent = (!si.aberta && n.dt_ent) ? ' <span style="font-size:11px;color:var(--text2)">em '+esc(n.dt_ent)+'</span>' : '';
+    return '<tr>'
+      + '<td class="nf" style="color:'+si.cor+'">'+esc(n.nf||'—')+'</td>'
+      + '<td style="color:var(--text2)">'+esc(n.pedido||'—')+'</td>'
+      + '<td title="'+esc(n.transp||'')+'"'+(n.transp?'':' style="color:var(--text2)"')+'>'+esc(n.transp||'—')+'</td>'
+      + '<td title="'+esc(si.det||'')+'">'+sitBadgeHTML(si)+ent+'</td>'
+      + '<td style="color:var(--text2)">'+esc(n.dt_fat||'—')+'</td>'
+      + '<td style="'+(si.atraso?'color:#A32D2D;font-weight:600':'color:var(--text2)')+'">'+esc(n.dt_prev||'—')+'</td>'
+      + '<td class="r cx-num" style="font-weight:600">'+fmtM(n.valor)+'</td>'
+      + '</tr>';
+  }).join('');
+
+  box.innerHTML =
+    '<div class="cx-dw-head">'
+    + '<div class="cx-dw-top"><div style="min-width:0"><div class="cx-dw-mat">'+esc(matDe(c.mat, c.n))+'</div><h2>'+esc(c.n||'—')+'</h2>'
+    + (sub?'<div class="cx-dw-mat" style="margin-top:2px">'+esc(sub)+'</div>':'')+'</div>'
+    + '<div style="display:flex;gap:8px;flex:none"><button class="cx-btn-xls" style="font:600 12px Inter,sans-serif;color:#fff;background:#1D8A66;border:0;border-radius:9px;padding:9px 14px;cursor:pointer" onclick="exportarClientesExcel(event, window.__clientesLinhas['+st.ci+'].n)">Exportar NFs</button>'
+    + '<button class="cx-dw-x" onclick="clientesFecharNF()" aria-label="Fechar">✕</button></div></div>'
+    + '<div class="cx-dw-kpis">'
+      + '<div><div class="l">OTD</div><div class="v" style="color:'+cor+'">'+(c.otd!=null?c.otd.toFixed(1).replace('.',',')+'%':'—')+'</div><div class="s">'+(c.on||0).toLocaleString('pt-BR')+' de '+(c.fin||0).toLocaleString('pt-BR')+' no prazo</div></div>'
+      + '<div><div class="l">Prazo médio</div><div class="v" style="color:'+corP+'">'+(c.prazo_medio!=null?c.prazo_medio.toFixed(1).replace('.',',')+' dias':'—')+'</div><div class="s">entregas finalizadas</div></div>'
+      + '<div style="background:#B26A0012"><div class="l">Em aberto</div><div class="v" style="color:#8A5A12">'+(s.total||0).toLocaleString('pt-BR')+' NFs</div><div class="s">'+fmtM(s.total_val||0)+(peso>0?' · '+fmtKgTotal(peso)+' na lista':'')+'</div></div>'
+      + '<div style="background:#A32D2D12"><div class="l">Em atraso</div><div class="v" style="color:#A32D2D">'+(s.atraso||0).toLocaleString('pt-BR')+' NFs</div><div class="s">previsão vencida</div></div>'
+    + '</div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:6px">'+chips+'</div>'
+    + '</div>'
+    + '<div class="cx-dw-body">'
+    + (itens.length
+      ? '<table class="cx-dw-t"><thead><tr>'
+        + '<th style="width:9%">NF</th><th style="width:13%">Pedido</th><th style="width:15%">Transportadora</th><th style="width:27%">Situação</th>'
+        + '<th style="width:12%">Faturada</th><th style="width:12%">Previsão</th><th class="r" style="width:12%">Valor</th>'
+        + '</tr></thead><tbody>'+linhas+'</tbody></table>'
+        + '<div class="cx-dw-foot"><span>Mostrando '+mostra.length.toLocaleString('pt-BR')+' de '+itens.length.toLocaleString('pt-BR')+' NFs. Em atraso primeiro, depois em aberto.</span>'
+        + (itens.length>mostra.length?'<button class="btn-sm" onclick="clientesMaisNF()">Mostrar mais 100</button>':'')+'</div>'
+      : '<div style="padding:24px 0;color:var(--text3)">Nenhuma NF para os filtros atuais.</div>')
+    + '</div>';
 }
 
 // Excel: 1 linha por NF, respeitando os filtros da tela (Matriz/Cliente inclusos)
-function exportarClientesExcel(ev){
+function exportarClientesExcel(ev, soCliente){
   const btn = ev && ev.target ? ev.target.closest('button') : null;
   const txt = btn ? btn.innerHTML : '';
   if(btn){ btn.disabled = true; btn.innerHTML = 'Gerando...'; }
   try{
-    const lista = getClientesFiltrados();
+    const lista = getClientesFiltrados().filter(c => !soCliente || c.n === soCliente);   // v10.23: painel do cliente
     const mapS = {}; CLI_STATUS.forEach(s => mapS[s.k] = s);
     const rows = [];
     let seq = 0;
@@ -3926,7 +4076,8 @@ function exportarClientesExcel(ev){
     XLSX.utils.book_append_sheet(wb, ws, 'NFs por Cliente');
     let nome = 'clientes_nfs';
     if(cliFiltro.mat!=='todas') nome += '_' + cliFiltro.mat.replace(/[^A-Za-z0-9]+/g,'-').substring(0,20);
-    if(cliFiltro.cli!=='todos') nome += '_' + cliFiltro.cli.replace(/[^A-Za-z0-9]+/g,'-').substring(0,20);
+    if(soCliente) nome += '_' + String(soCliente).replace(/[^A-Za-z0-9]+/g,'-').substring(0,20);
+    else if(cliFiltro.cli!=='todos') nome += '_' + cliFiltro.cli.replace(/[^A-Za-z0-9]+/g,'-').substring(0,20);
     if(clientesFilter_state.sit==='aberto') nome += '_em-aberto';
     else if(clientesFilter_state.sit!=='todas') nome += '_' + clientesFilter_state.sit.replace(/^_/,'');
     if(clientesFilter_state.reg!=='todas')  nome += '_' + clientesFilter_state.reg;
